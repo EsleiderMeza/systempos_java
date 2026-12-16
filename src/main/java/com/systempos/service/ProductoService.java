@@ -33,4 +33,12 @@ public class ProductoService {
     public Optional<Producto> buscarPorCodigo(String codigo) {
         return productoRepository.findByCodigo(codigo);
     }
+
+    public boolean existeCodigo(String codigo) {
+        return codigo != null && productoRepository.existsByCodigo(codigo);
+    }
+
+    public List<Producto> buscar(String texto) {
+        return productoRepository.findByNombreContainingIgnoreCaseOrCodigoContainingIgnoreCase(texto, texto);
+    }
 }

@@ -120,3 +120,40 @@ Desarrollado por **Esleider Jesús Meza** (*Slade Hermesa*).
 
 ```
 ```
+
+---
+
+## 🔌 API REST de inventario (v1)
+
+La usan la app de escritorio y la app móvil. Autenticación **HTTP Basic** con los mismos usuarios del sistema web.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/v1/productos?buscar=texto` | Lista o busca productos por nombre o código |
+| GET | `/api/v1/productos/{id}` | Detalle de un producto |
+| GET | `/api/v1/productos/codigo/{codigo}` | Busca por código (lector de barras) |
+| POST | `/api/v1/productos` | Crea un producto |
+| PUT | `/api/v1/productos/{id}` | Actualiza datos (el stock solo cambia con movimientos) |
+| DELETE | `/api/v1/productos/{id}` | Desactiva un producto (solo ADMIN) |
+| GET | `/api/v1/inventario/resumen` | Totales, alertas y valor del inventario |
+| GET | `/api/v1/inventario/stock-bajo` | Productos en o bajo el stock mínimo |
+| GET | `/api/v1/inventario/sin-stock` | Productos agotados |
+| GET | `/api/v1/inventario/movimientos` | Últimos 50 movimientos |
+| GET | `/api/v1/inventario/movimientos/producto/{id}` | Kardex de un producto |
+| POST | `/api/v1/inventario/movimientos` | Registra `ENTRADA`, `SALIDA` o `AJUSTE` |
+
+Ejemplo de movimiento:
+
+```json
+{ "productoId": 1, "tipo": "ENTRADA", "cantidad": 24, "motivo": "Compra a proveedor" }
+```
+
+Errores: `400` datos inválidos, `401` sin credenciales, `403` sin permiso, `404` no existe, `422` regla de negocio (por ejemplo stock insuficiente).
+
+## 🧪 Pruebas
+
+```
+./mvnw test
+```
+
+Las pruebas usan una base H2 en memoria, no necesitan MySQL.

@@ -1,114 +1,170 @@
 package com.systempos.service;
 
+import com.systempos.dto.MovimientoRequest;
+import com.systempos.dto.ResumenInventarioDTO;
+import com.systempos.exception.DatoInvalidoException;
+import com.systempos.exception.RecursoNoEncontradoException;
+import com.systempos.exception.StockInsuficienteException;
+import com.systempos.model.MovimientoInventario;
 import com.systempos.model.Producto;
+import com.systempos.model.TipoMovimiento;
+import com.systempos.repository.MovimientoInventarioRepository;
 import com.systempos.repository.ProductoRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.function.Function;
 
+/**
+ * Reglas de negocio del inventario: consultas de stock, indicadores
+ * y registro de movimientos (kardex).
+ */
 @Service
 public class InventarioService {
 
-    @Autowired
-    private ProductoRepository productoRepository;
+    private static final int ACTIVO = 1;
+    private static final int SIN_STOCK = 0;
 
-    /**
-     * Obtener todos los productos del inventario
-     */
+    private final ProductoRepository productoRepository;
+    private final MovimientoInventarioRepository movimientoRepository;
+
+    public InventarioService(ProductoRepository productoRepository,
+                             MovimientoInventarioRepository movimientoRepository) {
+        this.productoRepository = productoRepository;
+        this.movimientoRepository = movimientoRepository;
+    }
+
     public List<Producto> obtenerInventarioCompleto() {
         return productoRepository.findAll();
     }
 
-    /**
-     * Productos con stock bajo (menor o igual al stock mínimo)
-     */
     public List<Producto> obtenerProductosStockBajo() {
-        return productoRepository.findAll().stream()
-                .filter(p -> p.getStock() <= p.getStockMinimo())
-                .collect(Collectors.toList());
+        return productoRepository.findConStockBajo();
     }
 
-    /**
-     * Productos sin stock (stock = 0)
-     */
     public List<Producto> obtenerProductosSinStock() {
-        return productoRepository.findAll().stream()
-                .filter(p -> p.getStock() == 0)
-                .collect(Collectors.toList());
+        return productoRepository.findByStock(SIN_STOCK);
     }
 
-    /**
-     * Productos activos
-     */
     public List<Producto> obtenerProductosActivos() {
-        return productoRepository.findAll().stream()
-                .filter(p -> p.getActivo() == 1)
-                .collect(Collectors.toList());
+        return productoRepository.findByActivo(ACTIVO);
     }
 
-    /**
-     * Calcular valor total del inventario
-     */
     public double calcularValorTotalInventario() {
-        return productoRepository.findAll().stream()
-                .mapToDouble(p -> p.getPrecioCompra().doubleValue() * p.getStock())
-                .sum();
+        return valorizar(productoRepository.findAll(), Producto::getPrecioCompra).doubleValue();
     }
 
-    /**
-     * Calcular valor potencial de ventas
-     */
     public double calcularValorPotencialVentas() {
-        return productoRepository.findAll().stream()
-                .mapToDouble(p -> p.getPrecioVenta().doubleValue() * p.getStock())
-                .sum();
+        return valorizar(productoRepository.findAll(), Producto::getPrecioVenta).doubleValue();
     }
 
-    /**
-     * Obtener productos más costosos en inventario
-     */
     public List<Producto> obtenerProductosMasCostosos(int limite) {
         return productoRepository.findAll().stream()
-                .sorted((p1, p2) -> p2.getPrecioVenta().compareTo(p1.getPrecioVenta()))
+                .sorted(Comparator.comparing(Producto::getPrecioVenta).reversed())
                 .limit(limite)
-                .collect(Collectors.toList());
+                .toList();
     }
 
-    /**
-     * Actualizar stock de un producto
-     */
+    public ResumenInventarioDTO obtenerResumen() {
+        List<Producto> productos = productoRepository.findAll();
+        long stockBajo = productos.stream().filter(this::tieneStockBajo).count();
+        long sinStock = productos.stream().filter(p -> stockDe(p) == SIN_STOCK).count();
+        return new ResumenInventarioDTO(
+                productos.size(),
+                stockBajo,
+                sinStock,
+                valorizar(productos, Producto::getPrecioCompra),
+                valorizar(productos, Producto::getPrecioVenta));
+    }
+
+    /** Fija el stock a un valor absoluto (usado por la vista web). */
     public Producto actualizarStock(Long productoId, Integer nuevoStock) {
-        Producto producto = productoRepository.findById(productoId)
-                .orElseThrow(() -> new RuntimeException("Producto no encontrado"));
-        producto.setStock(nuevoStock);
-        return productoRepository.save(producto);
+        return registrarMovimiento(new MovimientoRequest(productoId, TipoMovimiento.AJUSTE, nuevoStock, "Ajuste manual"), null);
     }
 
-    /**
-     * Agregar stock a un producto
-     */
     public Producto agregarStock(Long productoId, Integer cantidad) {
-        Producto producto = productoRepository.findById(productoId)
-                .orElseThrow(() -> new RuntimeException("Producto no encontrado"));
-        producto.setStock(producto.getStock() + cantidad);
-        return productoRepository.save(producto);
+        return registrarMovimiento(new MovimientoRequest(productoId, TipoMovimiento.ENTRADA, cantidad, "Entrada de mercancía"), null);
+    }
+
+    public Producto reducirStock(Long productoId, Integer cantidad) {
+        return registrarMovimiento(new MovimientoRequest(productoId, TipoMovimiento.SALIDA, cantidad, "Salida de mercancía"), null);
     }
 
     /**
-     * Reducir stock de un producto
+     * Aplica un movimiento al stock del producto y lo deja registrado en el kardex.
      */
-    public Producto reducirStock(Long productoId, Integer cantidad) {
-        Producto producto = productoRepository.findById(productoId)
-                .orElseThrow(() -> new RuntimeException("Producto no encontrado"));
+    @Transactional
+    public Producto registrarMovimiento(MovimientoRequest request, String usuario) {
+        Producto producto = buscarProducto(request.productoId());
+        int stockAnterior = stockDe(producto);
+        int stockResultante = calcularStockResultante(producto, request.tipo(), request.cantidad());
 
-        int nuevoStock = producto.getStock() - cantidad;
-        if (nuevoStock < 0) {
-            throw new RuntimeException("Stock insuficiente");
+        producto.setStock(stockResultante);
+        Producto actualizado = productoRepository.save(producto);
+
+        MovimientoInventario movimiento = new MovimientoInventario();
+        movimiento.setProducto(actualizado);
+        movimiento.setTipo(request.tipo());
+        movimiento.setCantidad(request.cantidad());
+        movimiento.setStockAnterior(stockAnterior);
+        movimiento.setStockResultante(stockResultante);
+        movimiento.setMotivo(request.motivo());
+        movimiento.setUsuario(usuario);
+        movimientoRepository.save(movimiento);
+
+        return actualizado;
+    }
+
+    public List<MovimientoInventario> obtenerKardex(Long productoId) {
+        buscarProducto(productoId);
+        return movimientoRepository.findByProductoIdOrderByFechaDesc(productoId);
+    }
+
+    public List<MovimientoInventario> obtenerUltimosMovimientos() {
+        return movimientoRepository.findTop50ByOrderByFechaDesc();
+    }
+
+    int calcularStockResultante(Producto producto, TipoMovimiento tipo, Integer cantidad) {
+        if (cantidad == null || cantidad < 0) {
+            throw new DatoInvalidoException("La cantidad debe ser un número mayor o igual a 0");
         }
+        if (tipo != TipoMovimiento.AJUSTE && cantidad == 0) {
+            throw new DatoInvalidoException("La cantidad de una entrada o salida debe ser mayor a 0");
+        }
+        int stockActual = stockDe(producto);
+        return switch (tipo) {
+            case ENTRADA -> stockActual + cantidad;
+            case AJUSTE -> cantidad;
+            case SALIDA -> {
+                if (cantidad > stockActual) {
+                    throw new StockInsuficienteException(producto.getNombre(), stockActual, cantidad);
+                }
+                yield stockActual - cantidad;
+            }
+        };
+    }
 
-        producto.setStock(nuevoStock);
-        return productoRepository.save(producto);
+    private Producto buscarProducto(Long productoId) {
+        return productoRepository.findById(productoId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Producto", productoId));
+    }
+
+    private boolean tieneStockBajo(Producto producto) {
+        Integer minimo = producto.getStockMinimo();
+        return minimo != null && stockDe(producto) <= minimo;
+    }
+
+    private static int stockDe(Producto producto) {
+        return producto.getStock() == null ? 0 : producto.getStock();
+    }
+
+    private static BigDecimal valorizar(List<Producto> productos, Function<Producto, BigDecimal> precio) {
+        return productos.stream()
+                .filter(p -> precio.apply(p) != null)
+                .map(p -> precio.apply(p).multiply(BigDecimal.valueOf(stockDe(p))))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }
