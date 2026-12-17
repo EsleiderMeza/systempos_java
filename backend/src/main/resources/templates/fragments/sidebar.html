@@ -3,20 +3,34 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 <!-- Menú lateral único, reutilizado por todas las páginas (evita duplicar el menú en cada vista) -->
-<aside class="sidebar" th:fragment="sidebar">
-    <h2 class="logo">AlmaStock</h2>
+<aside class="sidebar" th:fragment="sidebar"
+       th:with="ruta=${rutaActual ?: ''}">
+    <div class="marca-app">
+        <div class="marca-icono">A</div>
+        <span class="marca-nombre">AlmaStock</span>
+    </div>
     <nav>
-        <a th:href="@{/dashboard}">🏠 Inicio</a>
-        <a th:href="@{/inventario}">📊 Inventario</a>
-        <a th:href="@{/inventario/movimientos}">🔁 Movimientos</a>
-        <a th:href="@{/productos}">📦 Productos</a>
-        <a th:href="@{/proveedores}">🚚 Proveedores</a>
-        <a th:href="@{/ventas}">📤 Salidas por venta</a>
-        <a th:href="@{/clientes}">👥 Clientes</a>
-        <a th:href="@{/reportes}">📈 Reportes</a>
-        <a th:href="@{/configuracion}" sec:authorize="hasRole('ADMIN')">⚙️ Configuración</a>
-        <a th:href="@{/logout}" class="logout">Salir</a>
+        <span class="seccion">GENERAL</span>
+        <a th:href="@{/dashboard}" th:classappend="${ruta == '/dashboard'} ? 'activo'"><span class="icono">⌂</span> Inicio</a>
+        <span class="seccion">INVENTARIO</span>
+        <a th:href="@{/inventario}" th:classappend="${ruta == '/inventario'} ? 'activo'"><span class="icono">▦</span> Inventario</a>
+        <a th:href="@{/inventario/movimientos}" th:classappend="${#strings.startsWith(ruta, '/inventario/movimientos') or #strings.startsWith(ruta, '/inventario/kardex')} ? 'activo'"><span class="icono">⇄</span> Movimientos</a>
+        <a th:href="@{/inventario/stock-bajo}" th:classappend="${#strings.startsWith(ruta, '/inventario/stock-bajo') or #strings.startsWith(ruta, '/inventario/sin-stock')} ? 'activo'"><span class="icono">△</span> Alertas</a>
+        <a th:href="@{/productos}" th:classappend="${#strings.startsWith(ruta, '/productos')} ? 'activo'"><span class="icono">◫</span> Productos</a>
+        <a th:href="@{/proveedores}" th:classappend="${#strings.startsWith(ruta, '/proveedores')} ? 'activo'"><span class="icono">⛟</span> Proveedores</a>
+        <span class="seccion">OPERACIÓN</span>
+        <a th:href="@{/ventas}" th:classappend="${#strings.startsWith(ruta, '/ventas')} ? 'activo'"><span class="icono">↗</span> Salidas por venta</a>
+        <a th:href="@{/clientes}" th:classappend="${#strings.startsWith(ruta, '/clientes')} ? 'activo'"><span class="icono">☺</span> Clientes</a>
+        <a th:href="@{/reportes}" th:classappend="${#strings.startsWith(ruta, '/reportes')} ? 'activo'"><span class="icono">▤</span> Reportes</a>
+        <a th:href="@{/configuracion}" sec:authorize="hasRole('ADMIN')" th:classappend="${#strings.startsWith(ruta, '/configuracion')} ? 'activo'"><span class="icono">⚙</span> Configuración</a>
     </nav>
+    <div class="perfil">
+        <div class="avatar" th:text="${#strings.substring(#authentication.name, 0, 1).toUpperCase()}">U</div>
+        <div>
+            <div style="font-weight:600" sec:authentication="name">usuario</div>
+            <a th:href="@{/logout}">Cerrar sesión</a>
+        </div>
+    </div>
 </aside>
 </body>
 </html>

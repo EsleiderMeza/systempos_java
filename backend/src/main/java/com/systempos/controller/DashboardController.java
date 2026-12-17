@@ -1,57 +1,36 @@
-//package com.systempos.controller;
-//
-//import com.systempos.service.DashboardService;
-//import org.springframework.beans.factory.annotation.Autowired;
-//import org.springframework.stereotype.Controller;
-//import org.springframework.ui.Model;
-//import org.springframework.web.bind.annotation.GetMapping;
-//
-//@Controller
-//public class DashboardController {
-//
-//    @Autowired
-//    private DashboardService dashboardService;
-//
-//    @GetMapping({"/", "/dashboard"})
-//    public String dashboard(Model model) {
-//        model.addAttribute("usuario", "Admin");  // Usuario fijo temporal
-//        model.addAttribute("ventasHoy", dashboardService.getVentasHoy());
-//        model.addAttribute("totalProductos", dashboardService.getTotalProductos());
-//        model.addAttribute("totalClientes", dashboardService.getTotalClientes());
-//        model.addAttribute("totalProveedores", dashboardService.getTotalProveedores());
-//        model.addAttribute("totalVentasHoy", dashboardService.getTotalVentasHoy());
-//
-//        return "dashboard";
-//    }
-//}
-
 package com.systempos.controller;
 
 import com.systempos.service.DashboardService;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.systempos.service.InventarioService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
+/**
+ * Página de inicio: indicadores del inventario, alertas y últimos movimientos.
+ */
 @Controller
 public class DashboardController {
 
-    @Autowired
-    private DashboardService dashboardService;
+    private static final int MOVIMIENTOS_EN_INICIO = 6;
+
+    private final DashboardService dashboardService;
+    private final InventarioService inventarioService;
+
+    public DashboardController(DashboardService dashboardService, InventarioService inventarioService) {
+        this.dashboardService = dashboardService;
+        this.inventarioService = inventarioService;
+    }
 
     @GetMapping({"/", "/dashboard"})
     public String dashboard(Model model, Authentication auth) {
-        // Obtener el nombre de usuario autenticado
-        String username = auth != null ? auth.getName() : "Invitado";
-
-        model.addAttribute("usuario", username);
-        model.addAttribute("ventasHoy", dashboardService.getVentasHoy());
-        model.addAttribute("totalProductos", dashboardService.getTotalProductos());
-        model.addAttribute("totalClientes", dashboardService.getTotalClientes());
+        model.addAttribute("usuario", auth != null ? auth.getName() : "Invitado");
+        model.addAttribute("resumen", inventarioService.obtenerResumen());
+        model.addAttribute("alertas", inventarioService.obtenerProductosStockBajo());
+        model.addAttribute("movimientos", inventarioService.obtenerUltimosMovimientos().stream()
+                .limit(MOVIMIENTOS_EN_INICIO).toList());
         model.addAttribute("totalProveedores", dashboardService.getTotalProveedores());
-        model.addAttribute("totalVentasHoy", dashboardService.getTotalVentasHoy());
-
         return "dashboard";
     }
 }

@@ -4,8 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <title th:text="${titulo} + ' - AlmaStock'">Alertas - AlmaStock</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
-    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    <link rel="stylesheet" th:href="@{/css/tema.css}">
 </head>
 <body>
 <div class="layout">
@@ -13,32 +12,35 @@
 
     <main class="content">
         <header class="topbar">
-            <h1 th:text="${titulo}">Alertas de Inventario</h1>
+            <h1 th:text="${titulo}">Alertas de stock</h1>
+            <p>Productos que necesitan reposición</p>
         </header>
 
-        <div class="card">
-            <a href="/inventario" class="button" style="margin-bottom:16px;">← Volver al Inventario</a>
+        <div class="barra" style="justify-content:flex-start">
+            <a th:href="@{/inventario/stock-bajo}" class="button" th:classappend="${titulo != 'Productos con Stock Bajo'} ? 'secundario'">Stock bajo</a>
+            <a th:href="@{/inventario/sin-stock}" class="button" th:classappend="${titulo != 'Productos sin Stock'} ? 'secundario'">Agotados</a>
+        </div>
 
+        <div class="card tabla-tarjeta">
             <table class="table">
                 <thead>
-                <tr>
-                    <th>Código</th>
-                    <th>Producto</th>
-                    <th>Stock</th>
-                    <th>Stock Mínimo</th>
-                    <th>Precio Venta</th>
-                </tr>
+                <tr><th>Código</th><th>Producto</th><th>Stock</th><th>Mínimo</th><th>Precio venta</th><th>Estado</th><th></th></tr>
                 </thead>
                 <tbody>
                 <tr th:if="${productos == null or productos.isEmpty()}">
-                    <td colspan="5" style="text-align:center">No hay productos en esta categoría</td>
+                    <td colspan="7" class="vacio">Todo en orden: ningún producto en esta lista</td>
                 </tr>
                 <tr th:each="p : ${productos}">
                     <td th:text="${p.codigo}"></td>
                     <td th:text="${p.nombre}"></td>
-                    <td th:text="${p.stock}" style="color:#dc3545; font-weight:bold;"></td>
+                    <td><strong th:text="${p.stock}"></strong></td>
                     <td th:text="${p.stockMinimo}"></td>
-                    <td th:text="'$' + ${p.precioVenta}"></td>
+                    <td th:text="'$ ' + ${#numbers.formatDecimal(p.precioVenta, 1, 'POINT', 0, 'COMMA')}"></td>
+                    <td>
+                        <span th:if="${p.stock == 0}" class="pill pill-agotado">AGOTADO</span>
+                        <span th:if="${p.stock > 0}" class="pill pill-bajo">STOCK BAJO</span>
+                    </td>
+                    <td style="text-align:right"><a th:href="@{/inventario/kardex/{id}(id=${p.id})}" class="button secundario">Kardex</a></td>
                 </tr>
                 </tbody>
             </table>

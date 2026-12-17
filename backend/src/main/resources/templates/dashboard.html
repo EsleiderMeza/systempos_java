@@ -3,11 +3,8 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title>Dashboard - AlmaStock</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
-    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
-    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>Inicio - AlmaStock</title>
+    <link rel="stylesheet" th:href="@{/css/tema.css}">
 </head>
 <body>
 <div class="layout">
@@ -15,174 +12,87 @@
 
     <main class="content">
         <header class="topbar">
-            <h1>Bienvenido, <span th:text="${usuario}">Usuario</span> 👋</h1>
-            <p class="topbar-date" id="fecha-actual"></p>
+            <h1>Hola, <span th:text="${usuario}">usuario</span></h1>
+            <p id="fecha-actual">Así está tu inventario hoy</p>
         </header>
 
-        <div class="dashboard-grid">
-            <div class="stat-card stat-ventas-hoy">
-                <div class="stat-icon">💰</div>
-                <div class="stat-label">Ventas del Día</div>
-                <div class="stat-value" th:text="'$' + ${#numbers.formatDecimal(totalVentasHoy, 1, 2)}">$0.00</div>
-                <div class="stat-change">↗ Actualizado en tiempo real</div>
+        <section class="kpis">
+            <div class="kpi">
+                <div class="kpi-titulo"><span class="punto azul"></span>Productos</div>
+                <div class="kpi-valor" th:text="${resumen.totalProductos()}">0</div>
             </div>
-
-            <div class="stat-card stat-productos-total">
-                <div class="stat-icon">📦</div>
-                <div class="stat-label">Total Productos</div>
-                <div class="stat-value" th:text="${totalProductos}">0</div>
-                <div class="stat-change">En inventario activo</div>
+            <div class="kpi">
+                <div class="kpi-titulo"><span class="punto ambar"></span>Stock bajo</div>
+                <div class="kpi-valor" th:text="${resumen.productosStockBajo()}">0</div>
             </div>
-
-            <div class="stat-card stat-clientes-total">
-                <div class="stat-icon">👥</div>
-                <div class="stat-label">Clientes</div>
-                <div class="stat-value" th:text="${totalClientes}">0</div>
-                <div class="stat-change">Registrados en el sistema</div>
+            <div class="kpi">
+                <div class="kpi-titulo"><span class="punto rojo"></span>Agotados</div>
+                <div class="kpi-valor" th:text="${resumen.productosSinStock()}">0</div>
             </div>
-
-            <div class="stat-card stat-proveedores-total">
-                <div class="stat-icon">🚚</div>
-                <div class="stat-label">Proveedores</div>
-                <div class="stat-value" th:text="${totalProveedores}">0</div>
-                <div class="stat-change">Activos</div>
+            <div class="kpi">
+                <div class="kpi-titulo"><span class="punto verde"></span>Valor del inventario</div>
+                <div class="kpi-valor" th:text="'$ ' + ${#numbers.formatDecimal(resumen.valorCosto(), 1, 'POINT', 0, 'COMMA')}">$0</div>
             </div>
-        </div>
+        </section>
 
-        <h3 class="quick-actions-title">⚡ Acciones Rápidas</h3>
-        <div class="quick-actions">
-            <a href="/ventas" class="action-btn">
-                <div class="action-icon">🛒</div>
-                <div class="action-btn-label">Nueva Venta</div>
-                <div class="action-btn-info">Registrar venta</div>
-            </a>
-
-            <a href="/productos" class="action-btn">
-                <div class="action-icon">📦</div>
-                <div class="action-btn-label">Agregar Producto</div>
-                <div class="action-btn-info">Nuevo inventario</div>
-            </a>
-
-            <a href="/clientes" class="action-btn">
-                <div class="action-icon">👤</div>
-                <div class="action-btn-label">Nuevo Cliente</div>
-                <div class="action-btn-info">Registrar cliente</div>
-            </a>
-
-            <a href="/reportes" class="action-btn">
-                <div class="action-icon">📊</div>
-                <div class="action-btn-label">Ver Reportes</div>
-                <div class="action-btn-info">Estadísticas</div>
-            </a>
-
-            <a href="/inventario" class="action-btn">
-                <div class="action-icon">📋</div>
-                <div class="action-btn-label">Inventario</div>
-                <div class="action-btn-info">Control de stock</div>
-            </a>
-
-            <a href="/configuracion" sec:authorize="hasRole('ADMIN')" class="action-btn">
-                <div class="action-icon">⚙️</div>
-                <div class="action-btn-label">Configuración</div>
-                <div class="action-btn-info">Sistema</div>
-            </a>
-        </div>
-
-        <div class="charts-layout">
-            <div class="chart-container">
-                <h3 class="chart-title">📈 Resumen de Ventas (Últimos 7 días)</h3>
-                <canvas id="chartVentasSemana" height="80"></canvas>
-            </div>
-
-            <div class="recent-list">
-                <h3 class="chart-title">⚠️ Alertas de Inventario</h3>
-                <div class="inventory-alerts-scroll">
-                    <div class="recent-item alert-item-low-stock">
-                        <div>
-                            <div class="alert-text-low-stock">Stock Bajo</div>
-                            <div class="alert-info-low-stock">3 productos necesitan reabastecimiento</div>
-                        </div>
-                        <a href="/inventario/stock-bajo" class="alert-link-low-stock">Ver →</a>
-                    </div>
-
-                    <div class="recent-item alert-item-ok">
-                        <div>
-                            <div class="alert-text-ok">Inventario OK</div>
-                            <div class="alert-info-ok">El resto de productos tienen stock suficiente</div>
-                        </div>
-                        <span class="alert-icon-ok">✓</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="activity-layout">
-            <div class="recent-list">
-                <div class="recent-header">
-                    <h3>🧾 Últimas Ventas</h3>
-                    <a href="/ventas" class="recent-link">Ver todas →</a>
+        <div class="dos-columnas">
+            <div>
+                <div class="barra"><strong>Últimos movimientos</strong><a th:href="@{/inventario/movimientos}">Ver todos</a></div>
+                <div class="card tabla-tarjeta">
+                    <table class="table">
+                        <thead><tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th>Cant.</th><th>Stock</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(movimientos)}"><td colspan="5" class="vacio">Aún no hay movimientos</td></tr>
+                        <tr th:each="m : ${movimientos}">
+                            <td th:text="${#temporals.format(m.fecha, 'dd MMM, HH:mm')}"></td>
+                            <td th:text="${m.producto.nombre}"></td>
+                            <td><span class="pill" th:classappend="${m.tipo.name() == 'ENTRADA'} ? 'pill-entrada' : (${m.tipo.name() == 'SALIDA'} ? 'pill-salida' : 'pill-ajuste')" th:text="${m.tipo}"></span></td>
+                            <td th:text="${m.cantidad}"></td>
+                            <td th:text="${m.stockAnterior + ' → ' + m.stockResultante}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
                 </div>
 
-                <div th:if="${ventasHoy.isEmpty()}" class="empty-list-message">
-                    <div class="empty-list-icon">📭</div>
-                    <p>No hay ventas registradas hoy</p>
-                    <a href="/ventas" class="button">Registrar Primera Venta</a>
-                </div>
-
-                <div th:each="v, iterStat : ${ventasHoy}" th:if="${iterStat.index < 5}" class="recent-item">
-                    <div class="sale-details-left">
-                        <div class="sale-id">Venta #<span th:text="${v.id}">001</span></div>
-                        <div class="sale-time" th:text="${#temporals.format(v.createdAt, 'HH:mm')}">10:00</div>
-                    </div>
-                    <div class="sale-details-right">
-                        <div class="sale-total" th:text="'$' + ${#numbers.formatDecimal(v.total, 1, 2)}">$0.00</div>
-                        <div class="sale-payment-method" th:text="${v.paymentMethod}">Efectivo</div>
-                    </div>
+                <div class="barra"><strong>Necesitan reposición</strong><a th:href="@{/inventario/stock-bajo}">Ver alertas</a></div>
+                <div class="card tabla-tarjeta">
+                    <table class="table">
+                        <thead><tr><th>Producto</th><th>Stock</th><th>Mínimo</th><th>Estado</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(alertas)}"><td colspan="4" class="vacio">Todo en orden</td></tr>
+                        <tr th:each="p : ${alertas}">
+                            <td th:text="${p.nombre}"></td>
+                            <td><strong th:text="${p.stock}"></strong></td>
+                            <td th:text="${p.stockMinimo}"></td>
+                            <td><span th:if="${p.stock == 0}" class="pill pill-agotado">AGOTADO</span>
+                                <span th:if="${p.stock > 0}" class="pill pill-bajo">STOCK BAJO</span></td>
+                        </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
-            <div class="recent-list">
-                <div class="recent-header">
-                    <h3>🏆 Top Productos</h3>
-                    <a href="/reportes" class="recent-link">Ver reporte →</a>
-                </div>
-
-                <div class="recent-item">
-                    <div class="product-details-left">
-                        <div class="product-name">Laptop Lenovo</div>
-                        <div class="product-category">Categoría: Tecnología</div>
-                    </div>
-                    <div class="product-details-right">
-                        <div class="product-sales-count">15 ventas</div>
-                        <div class="product-sales-period">Este mes</div>
-                    </div>
-                </div>
-
-                <div class="recent-item">
-                    <div class="product-details-left">
-                        <div class="product-name">Samsung Galaxy</div>
-                        <div class="product-category">Categoría: Celulares</div>
-                    </div>
-                    <div class="product-details-right">
-                        <div class="product-sales-count">8 ventas</div>
-                        <div class="product-sales-period">Este mes</div>
-                    </div>
-                </div>
-
-                <div class="report-link-message">
-                    <p>Ver más estadísticas en Reportes</p>
+            <div>
+                <div class="barra"><strong>Accesos rápidos</strong></div>
+                <div class="card accesos">
+                    <a class="acceso" th:href="@{/inventario/movimientos}"><span class="icono">⇄</span>
+                        <span>Registrar movimiento<small>Entradas, salidas y ajustes</small></span></a>
+                    <a class="acceso" th:href="@{/productos}"><span class="icono">+</span>
+                        <span>Nuevo producto<small>Agregar al catálogo</small></span></a>
+                    <a class="acceso" th:href="@{/proveedores}"><span class="icono">⛟</span>
+                        <span>Proveedores<small th:text="${totalProveedores} + ' registrados'">0 registrados</small></span></a>
+                    <a class="acceso" th:href="@{/ventas}"><span class="icono">↗</span>
+                        <span>Salida por venta<small>Descuenta stock al vender</small></span></a>
+                    <a class="acceso" th:href="@{/reportes}"><span class="icono">▤</span>
+                        <span>Reportes<small>Ventas e inventario</small></span></a>
                 </div>
             </div>
-        </div>
-
-        <div class="dashboard-footer">
-            <p class="dashboard-tip">
-                💡 <strong>Tip del día:</strong> Revisa regularmente el inventario para evitar quedarte sin stock de productos populares
-            </p>
         </div>
     </main>
 </div>
-
-<script th:src="@{/js/dashboard.js}"></script>
+<script>
+    document.getElementById('fecha-actual').textContent =
+        new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+</script>
 </body>
 </html>
