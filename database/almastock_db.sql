@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Base de datos: `systempos_db`
+-- Base de datos: `almastock_db`
 --
 
 -- --------------------------------------------------------

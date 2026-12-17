@@ -1,127 +1,57 @@
 # AlmaStock – Sistema de Inventario para Almacenes
 
-AlmaStock es un sistema de inventario para cualquier almacén o supermercado: productos, proveedores, entradas, salidas, ajustes, kardex por producto, alertas de stock bajo y reportes. Tiene tres clientes que comparten la misma API: sitio web, aplicación de escritorio y aplicación móvil.
+AlmaStock es un sistema de inventario para cualquier almacén o supermercado: productos, proveedores, entradas, salidas, ajustes, kardex por producto, alertas de stock bajo y reportes. Tiene tres clientes que comparten la misma API:
+
+| Entorno | Tecnología | Carpeta |
+|---|---|---|
+| 🌐 Sitio web + API REST | Java 17, Spring Boot 3, Thymeleaf, MySQL 8 | [`backend/`](backend) |
+| 🖥️ Aplicación de escritorio | Java 17, JavaFX | [`escritorio/`](escritorio) |
+| 📱 Aplicación móvil | Kotlin, Android, Jetpack Compose | [`movil/`](movil) |
 
 > **Caso base:** el proyecto parte de *SystemPOS*, un punto de venta en Java + Spring Boot desarrollado previamente. Se transformó en un sistema de inventario: el inventario y el kardex son el centro y las ventas quedan como un tipo de salida.
 
-## 🚀 Características principales
-
-* Backend en **Java 17** + **Spring Boot 3**, vistas web con Thymeleaf
-* Base de datos **MySQL 8**
-* Kardex: historial de cada entrada, salida y ajuste con stock anterior y resultante
-* API REST `/api/v1` para las apps de escritorio y móvil
-* Contenedores con **Docker Compose**
-
----
-
-## 📦 Requisitos previos
-
-Antes de ejecutar el proyecto, es necesario tener instalado:
-
-* **Docker**
-* **Docker Compose**
-* **Git** (opcional, para clonar el repositorio)
-
----
-
-## 🐳 Ejecución con Docker
-
-1. Clona el repositorio:
+## 🗂 Estructura del repositorio
 
 ```
-git clone https://github.com/TU_USUARIO/TU_REPO.git
-cd systempos
+backend/        Sitio web y API REST (Spring Boot)
+escritorio/     Aplicación de escritorio (JavaFX)
+movil/          Aplicación Android (Kotlin)
+database/       Script SQL inicial
+docs/           Diagramas UML, evidencias de pruebas y reportes métricos
+entregables/    Ejecutables listos: .jar/.exe de escritorio y .apk
+docker-compose.yml
 ```
 
-2. Construye e inicia los contenedores:
+## 🚀 Ejecutar el sitio web y la API
+
+Requisitos: **Docker** y **Docker Compose**.
 
 ```
-docker compose -f docker-compose.java.yml up -d --build
+docker compose up -d --build
 ```
 
-3. Verifica que los servicios estén levantados:
+* Sitio web: http://localhost:8081
+* API: http://localhost:8081/api/v1
+* MySQL: puerto `3307`, base `almastock_db`
+
+Para detenerlo: `docker compose down`.
+
+### Sin Docker
+
+Con Java 17 y un MySQL local, ajusta `backend/src/main/resources/application.properties` y ejecuta:
 
 ```
-docker compose -f docker-compose.java.yml ps
+cd backend
+./mvnw spring-boot:run
 ```
 
-4. Para ver logs de la aplicación Java:
+## 🖥️ Aplicación de escritorio
 
-```
-docker compose -f docker-compose.java.yml logs -f java-app
-```
+Ver [`escritorio/README.md`](escritorio/README.md).
 
----
+## 📱 Aplicación móvil
 
-## 🔧 Configuración de Base de Datos
-
-Tu aplicación Spring Boot se conecta usando:
-
-```
-jdbc:mysql://mysql:3306/systempos
-```
-
-Configura `application.properties` así:
-
-```
-spring.datasource.url=jdbc:mysql://mysql:3306/systempos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-spring.datasource.username=root
-spring.datasource.password=123456
-```
-
-> Nota: el nombre del host (`mysql`) debe ser el nombre del servicio definido en Docker Compose.
-
----
-
-## 🛠 Construcción manual del backend
-
-Si deseas ejecutar la aplicación fuera de Docker:
-
-```
-./mvnw clean package
-java -jar target/systempos.jar
-```
-
----
-
-## 🗂 Estructura del proyecto
-
-```
-systempos/
-│
-├── src/main/java/...        Código fuente
-├── src/main/resources       Configuración
-├── docker-compose.java.yml  Servicios en Docker
-├── Dockerfile               Imagen del backend
-└── README.md                Este archivo
-```
-
----
-
-## 🧪 Pruebas
-
-Puedes probar si el backend está funcionando con:
-
-```
-curl http://localhost:8081
-```
-
----
-
-## 📄 Licencia
-
-Este proyecto es de uso personal/educativo. Ajusta la licencia según tus necesidades.
-
----
-
-## 👤 Autor
-
-Desarrollado por **Esleider Jesús Meza** (*Slade Hermesa*).
-
-```
-```
-
----
+Ver [`movil/README.md`](movil/README.md).
 
 ## 🔌 API REST de inventario (v1)
 
@@ -153,7 +83,8 @@ Errores: `400` datos inválidos, `401` sin credenciales, `403` sin permiso, `404
 ## 🧪 Pruebas
 
 ```
+cd backend
 ./mvnw test
 ```
 
-Las pruebas usan una base H2 en memoria, no necesitan MySQL.
+Las pruebas usan una base H2 en memoria, no necesitan MySQL. Las evidencias y reportes quedan en [`docs/`](docs).
