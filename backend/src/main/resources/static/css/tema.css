@@ -269,8 +269,13 @@ button.peligro:hover { background: var(--rojo-suave) !important; }
 .filtro-fechas { justify-content: flex-start; align-items: end; }
 .filtro-fechas .campo { width: 170px; }
 
-/* Enlaces dentro de tablas: se ven como texto normal y solo se marcan al pasar el mouse */
-td a:not(.button) { color: inherit; font-weight: 600; text-decoration: none; }
-td a:not(.button):hover, td a:not(.button):focus-visible { color: var(--acento); text-decoration: underline; }
+/* Enlaces dentro de tablas: etiqueta suave siempre visible, para que se note que se puede abrir */
+td a:not(.button) {
+    display: inline-block; padding: 4px 10px; border-radius: 8px;
+    background: var(--acento-suave); color: var(--acento); font-weight: 600;
+    text-decoration: none; transition: background .15s;
+}
+td a:not(.button):hover { background: #e0e7ff; }
+td a:not(.button):focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .barra a:not(.button), .volver { text-decoration: none; font-weight: 600; }
 .barra a:not(.button):hover { text-decoration: underline; }
