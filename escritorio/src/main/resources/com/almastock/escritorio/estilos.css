@@ -151,3 +151,28 @@
 .scroll-bar { -fx-background-color: transparent; }
 .scroll-bar .thumb { -fx-background-color: #d1d5db; -fx-background-radius: 6; }
 .dialog-pane { -fx-background-color: white; }
+.pill-inactivo { -fx-background-color: #f3f4f6; -fx-text-fill: #4b5563; }
+.fila-inactiva .table-cell { -fx-text-fill: #9ca3af; }
+.titulo-tarjeta { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -texto; }
+
+/* Botones tipo pestaña (tipo de movimiento, filtros) */
+.segmentado { -fx-background-color: #eef0f4; -fx-background-radius: 12; -fx-padding: 4; }
+.segmento {
+    -fx-background-color: transparent; -fx-border-color: transparent; -fx-background-radius: 9;
+    -fx-padding: 8 16 8 16; -fx-text-fill: #374151; -fx-font-weight: 600; -fx-cursor: hand;
+}
+.segmento:hover { -fx-background-color: rgba(255, 255, 255, 0.6); }
+.segmento:selected {
+    -fx-background-color: white; -fx-text-fill: -acento;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 3, 0, 0, 1);
+}
+
+/* Selector de fecha */
+.date-picker { -fx-background-color: white; -fx-background-radius: 10; -fx-border-color: -borde; -fx-border-radius: 10; -fx-pref-height: 38; }
+.date-picker .text-field { -fx-border-color: transparent; -fx-pref-height: 34; }
+.date-picker .arrow-button { -fx-background-color: transparent; }
+.dialog-pane { -fx-background-color: white; }
+.dialog-pane .header-panel { -fx-background-color: white; -fx-padding: 18 20 6 20; }
+.dialog-pane .header-panel .label { -fx-font-size: 14px; -fx-font-weight: bold; }
+.dialog-pane > .content { -fx-padding: 10 20 10 20; }
+.desplazable, .desplazable > .viewport { -fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0; }

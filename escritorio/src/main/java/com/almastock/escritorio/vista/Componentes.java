@@ -1,18 +1,25 @@
 package com.almastock.escritorio.vista;
 
+import com.almastock.escritorio.modelo.Movimiento;
+import com.almastock.escritorio.modelo.Producto;
 import com.almastock.escritorio.modelo.TipoMovimiento;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -72,6 +79,7 @@ final class Componentes {
         return switch (estado) {
             case "AGOTADO" -> "pill-agotado";
             case "STOCK BAJO" -> "pill-bajo";
+            case "INACTIVO" -> "pill-inactivo";
             default -> "pill-ok";
         };
     }
@@ -102,5 +110,102 @@ final class Componentes {
             }
         });
         return c;
+    }
+
+    static VBox pagina(Node... hijos) {
+        VBox v = new VBox(18, hijos);
+        v.getStyleClass().add("pagina");
+        return v;
+    }
+
+    static Label titulo(String texto) {
+        Label l = new Label(texto);
+        l.getStyleClass().add("titulo-tarjeta");
+        return l;
+    }
+
+    static Label ayuda(String texto) {
+        Label l = new Label(texto);
+        l.getStyleClass().add("subtitulo");
+        l.setWrapText(true);
+        return l;
+    }
+
+    static VBox tarjeta(Node... hijos) {
+        VBox v = new VBox(12, hijos);
+        v.getStyleClass().add("tarjeta");
+        return v;
+    }
+
+    static Button primario(String texto) {
+        Button b = new Button(texto);
+        b.getStyleClass().add("boton-primario");
+        return b;
+    }
+
+    /** Grupo de botones excluyentes con aspecto de pestañas (siempre queda uno elegido). */
+    static HBox segmentado(ToggleGroup grupo, ToggleButton... opciones) {
+        for (ToggleButton opcion : opciones) {
+            opcion.setToggleGroup(grupo);
+            opcion.getStyleClass().add("segmento");
+        }
+        grupo.selectedToggleProperty().addListener((obs, anterior, nuevo) -> {
+            if (nuevo == null && anterior != null) anterior.setSelected(true);
+        });
+        HBox caja = new HBox(4, opciones);
+        caja.getStyleClass().add("segmentado");
+        caja.setMaxWidth(Region.USE_PREF_SIZE);
+        return caja;
+    }
+
+    /** Tabla de productos con las mismas columnas que la web. */
+    static void configurarTablaProductos(TableView<Producto> tabla, String vacio) {
+        tabla.getColumns().setAll(List.of(
+                columna("CÓDIGO", Producto::getCodigo),
+                columna("PRODUCTO", Producto::getNombre),
+                columna("PROVEEDOR", Producto::getNombreProveedor),
+                columna("STOCK", Producto::getStock),
+                columna("MÍNIMO", Producto::getStockMinimo),
+                columna("COSTO", (Producto p) -> Contexto.moneda(p.getPrecioCompra())),
+                columna("PRECIO VENTA", (Producto p) -> Contexto.moneda(p.getPrecioVenta())),
+                columnaPill("ESTADO", Producto::getEstado, Componentes::claseEstado)));
+        double[] anchos = {90, 200, 190, 65, 70, 100, 110, 110};
+        for (int i = 0; i < anchos.length; i++) {
+            tabla.getColumns().get(i).setPrefWidth(anchos[i]);
+        }
+        tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        tabla.setPlaceholder(new Label(vacio));
+    }
+
+    /** Tabla del kardex con motivo y referencia. */
+    static void configurarTablaMovimientos(TableView<Movimiento> tabla, boolean compacta) {
+        if (compacta) {
+            tabla.getColumns().setAll(List.of(
+                    columna("FECHA", (Movimiento m) -> m.fecha() == null ? "" : Contexto.FECHA.format(m.fecha())),
+                    columna("PRODUCTO", Movimiento::getNombreProducto),
+                    columnaPill("TIPO", Movimiento::tipo, Componentes::claseMovimiento),
+                    columna("MOTIVO", Movimiento::motivoEtiqueta),
+                    columna("CANT.", Movimiento::cantidad)));
+            double[] anchos = {150, 180, 90, 120, 60};
+            for (int i = 0; i < anchos.length; i++) {
+                tabla.getColumns().get(i).setPrefWidth(anchos[i]);
+            }
+        } else {
+            tabla.getColumns().setAll(List.of(
+                    columna("FECHA", (Movimiento m) -> m.fecha() == null ? "" : Contexto.FECHA.format(m.fecha())),
+                    columna("PRODUCTO", Movimiento::getNombreProducto),
+                    columnaPill("TIPO", Movimiento::tipo, Componentes::claseMovimiento),
+                    columna("MOTIVO", Movimiento::getMotivoCompleto),
+                    columna("CANTIDAD", Movimiento::cantidad),
+                    columna("STOCK", (Movimiento m) -> m.stockAnterior() + "  →  " + m.stockResultante()),
+                    columna("REFERENCIA", (Movimiento m) -> m.referencia() == null ? "—" : m.referencia()),
+                    columna("USUARIO", Movimiento::usuario)));
+            double[] anchos = {150, 170, 90, 190, 80, 90, 110, 90};
+            for (int i = 0; i < anchos.length; i++) {
+                tabla.getColumns().get(i).setPrefWidth(anchos[i]);
+            }
+        }
+        tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        tabla.setPlaceholder(new Label("Aún no hay movimientos registrados"));
     }
 }

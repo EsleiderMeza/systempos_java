@@ -18,6 +18,7 @@ public class Producto {
     private Integer stock;
     private Integer stockMinimo;
     private Integer activo;
+    private Proveedor proveedor;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -37,12 +38,23 @@ public class Producto {
     public void setStockMinimo(Integer stockMinimo) { this.stockMinimo = stockMinimo; }
     public Integer getActivo() { return activo; }
     public void setActivo(Integer activo) { this.activo = activo; }
+    public Proveedor getProveedor() { return proveedor; }
+    public void setProveedor(Proveedor proveedor) { this.proveedor = proveedor; }
+
+    public boolean estaActivo() {
+        return activo == null || activo != 0;
+    }
+
+    public String getNombreProveedor() {
+        return proveedor == null ? "—" : proveedor.getNombre();
+    }
 
     public boolean tieneStockBajo() {
         return stock != null && stockMinimo != null && stock <= stockMinimo;
     }
 
     public String getEstado() {
+        if (!estaActivo()) return "INACTIVO";
         if (stock == null || stock == 0) return "AGOTADO";
         return tieneStockBajo() ? "STOCK BAJO" : "OK";
     }

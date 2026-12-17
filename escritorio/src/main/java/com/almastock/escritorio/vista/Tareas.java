@@ -46,6 +46,14 @@ final class Tareas {
         alerta.showAndWait();
     }
 
+    static boolean confirmar(String pregunta, String detalle) {
+        Alert alerta = new Alert(Alert.AlertType.CONFIRMATION, detalle,
+                javafx.scene.control.ButtonType.OK, javafx.scene.control.ButtonType.CANCEL);
+        alerta.setHeaderText(pregunta);
+        aplicarEstilos(alerta.getDialogPane());
+        return alerta.showAndWait().filter(b -> b == javafx.scene.control.ButtonType.OK).isPresent();
+    }
+
     static void aplicarEstilos(javafx.scene.control.DialogPane panel) {
         panel.getStylesheets().add(
                 com.almastock.escritorio.AlmaStockApp.class.getResource("estilos.css").toExternalForm());

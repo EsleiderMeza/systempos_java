@@ -1,7 +1,11 @@
 package com.almastock.escritorio.api;
 
+import com.almastock.escritorio.modelo.DatosProducto;
+import com.almastock.escritorio.modelo.Motivo;
 import com.almastock.escritorio.modelo.Movimiento;
 import com.almastock.escritorio.modelo.Producto;
+import com.almastock.escritorio.modelo.Proveedor;
+import com.almastock.escritorio.modelo.ReporteInventario;
 import com.almastock.escritorio.modelo.ResumenInventario;
 import com.almastock.escritorio.modelo.TipoMovimiento;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -14,7 +18,9 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -56,6 +62,11 @@ public class ClienteApi {
         return leer(enviar("GET", ruta, null), new TypeReference<>() { });
     }
 
+    /** Productos con los que se pueden registrar movimientos (los desactivados no aparecen). */
+    public List<Producto> listarProductosActivos() throws ApiException {
+        return listarProductos(null).stream().filter(Producto::estaActivo).toList();
+    }
+
     public ResumenInventario obtenerResumen() throws ApiException {
         return leer(enviar("GET", "/api/v1/inventario/resumen", null), new TypeReference<>() { });
     }
@@ -73,18 +84,76 @@ public class ClienteApi {
                 new TypeReference<>() { });
     }
 
-    public Producto registrarMovimiento(long productoId, TipoMovimiento tipo, int cantidad, String motivo)
-            throws ApiException {
-        Map<String, Object> cuerpo = Map.of(
-                "productoId", productoId,
-                "tipo", tipo.name(),
-                "cantidad", cantidad,
-                "motivo", motivo == null ? "" : motivo);
+    public List<Producto> listarSinStock() throws ApiException {
+        return leer(enviar("GET", "/api/v1/inventario/sin-stock", null), new TypeReference<>() { });
+    }
+
+    public List<Motivo> listarMotivos() throws ApiException {
+        return leer(enviar("GET", "/api/v1/inventario/motivos", null), new TypeReference<>() { });
+    }
+
+    /**
+     * Registra una entrada, salida o ajuste. {@code motivo} es el código (COMPRA, VENTA, DANO…);
+     * {@code detalle} y {@code referencia} son opcionales.
+     */
+    public Producto registrarMovimiento(long productoId, TipoMovimiento tipo, int cantidad, String motivo,
+                                        String detalle, String referencia) throws ApiException {
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("productoId", productoId);
+        cuerpo.put("tipo", tipo.name());
+        cuerpo.put("cantidad", cantidad);
+        cuerpo.put("categoria", vacioANulo(motivo));
+        cuerpo.put("motivo", vacioANulo(detalle));
+        cuerpo.put("referencia", vacioANulo(referencia));
         return leer(enviar("POST", "/api/v1/inventario/movimientos", escribir(cuerpo)), new TypeReference<>() { });
     }
 
-    public Producto crearProducto(Producto producto) throws ApiException {
-        return leer(enviar("POST", "/api/v1/productos", escribir(producto)), new TypeReference<>() { });
+    /** Crea el producto si {@code id} es nulo; si no, actualiza sus datos (nunca el stock). */
+    public Producto guardarProducto(Long id, DatosProducto datos) throws ApiException {
+        String cuerpo = escribir(datos);
+        String respuesta = id == null
+                ? enviar("POST", "/api/v1/productos", cuerpo)
+                : enviar("PUT", "/api/v1/productos/" + id, cuerpo);
+        return leer(respuesta, new TypeReference<>() { });
+    }
+
+    public Producto cambiarEstadoProducto(long id, boolean activo) throws ApiException {
+        return leer(enviar("PUT", "/api/v1/productos/" + id + "/estado?activo=" + activo, null),
+                new TypeReference<>() { });
+    }
+
+    public List<Proveedor> listarProveedores() throws ApiException {
+        return leer(enviar("GET", "/api/v1/proveedores", null), new TypeReference<>() { });
+    }
+
+    public Proveedor guardarProveedor(Proveedor proveedor) throws ApiException {
+        String cuerpo = escribir(proveedor);
+        String respuesta = proveedor.getId() == null
+                ? enviar("POST", "/api/v1/proveedores", cuerpo)
+                : enviar("PUT", "/api/v1/proveedores/" + proveedor.getId(), cuerpo);
+        return leer(respuesta, new TypeReference<>() { });
+    }
+
+    public void eliminarProveedor(long id) throws ApiException {
+        enviar("DELETE", "/api/v1/proveedores/" + id, null);
+    }
+
+    public ReporteInventario obtenerReporte(LocalDate desde, LocalDate hasta) throws ApiException {
+        return leer(enviar("GET", "/api/v1/reportes/resumen" + rango(desde, hasta), null), new TypeReference<>() { });
+    }
+
+    /** Movimientos del periodo en formato CSV, listo para guardar en un archivo. */
+    public String exportarReporteCsv(LocalDate desde, LocalDate hasta) throws ApiException {
+        String csv = enviar("GET", "/api/v1/reportes/exportar" + rango(desde, hasta), null);
+        return csv.startsWith("\uFEFF") ? csv.substring(1) : csv;
+    }
+
+    private static String rango(LocalDate desde, LocalDate hasta) {
+        return "?desde=" + desde + "&hasta=" + hasta;
+    }
+
+    private static String vacioANulo(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.trim();
     }
 
     private String enviar(String metodo, String ruta, String cuerpo) throws ApiException {

@@ -15,11 +15,20 @@ public record Movimiento(
         Integer cantidad,
         Integer stockAnterior,
         Integer stockResultante,
+        String categoria,
+        String motivoEtiqueta,
         String motivo,
+        String referencia,
         String usuario,
         LocalDateTime fecha
 ) {
     public String getNombreProducto() {
         return producto == null ? "" : producto.getNombre();
+    }
+
+    /** Motivo legible; si hay detalle libre se agrega entre paréntesis. */
+    public String getMotivoCompleto() {
+        String base = motivoEtiqueta == null ? "—" : motivoEtiqueta;
+        return motivo == null || motivo.isBlank() ? base : base + " (" + motivo + ")";
     }
 }

@@ -1,10 +1,16 @@
 package com.almastock.escritorio.api;
 
+import com.almastock.escritorio.modelo.DatosProducto;
+import com.almastock.escritorio.modelo.Motivo;
+import com.almastock.escritorio.modelo.Movimiento;
 import com.almastock.escritorio.modelo.Producto;
+import com.almastock.escritorio.modelo.ReporteInventario;
 import com.almastock.escritorio.modelo.TipoMovimiento;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -77,10 +83,12 @@ class ClienteApiTest {
         ClienteApi api = new ClienteApi("http://servidor", t);
 
         ApiException e = assertThrows(ApiException.class,
-                () -> api.registrarMovimiento(1, TipoMovimiento.SALIDA, 99, "venta"));
+                () -> api.registrarMovimiento(1, TipoMovimiento.SALIDA, 99, "VENTA", null, " REM-1 "));
         assertEquals("Stock insuficiente para Arroz", e.getMessage());
         assertEquals(422, e.getStatus());
         assertTrue(t.cuerpos.get(0).contains("\"tipo\":\"SALIDA\""));
+        assertTrue(t.cuerpos.get(0).contains("\"categoria\":\"VENTA\""));
+        assertTrue(t.cuerpos.get(0).contains("\"referencia\":\"REM-1\""));
     }
 
     @Test
@@ -103,5 +111,74 @@ class ClienteApiTest {
         assertEquals("STOCK BAJO", p.getEstado());
         p.setStock(6);
         assertEquals("OK", p.getEstado());
+    }
+
+    @Test
+    void crearYEditarProductoUsanPostYPut() throws Exception {
+        TransporteFalso t = new TransporteFalso();
+        t.respuesta = new Transporte.Respuesta(200, """
+                {"id":7,"codigo":"S1","nombre":"Sal","stock":12,"activo":1,
+                 "proveedor":{"id":2,"nombre":"Granos del Valle"}}""");
+        ClienteApi api = new ClienteApi("http://servidor", t);
+        DatosProducto datos = new DatosProducto("S1", "Sal", null, new BigDecimal("1500"),
+                new BigDecimal("2000"), 3, 2L, 12);
+
+        Producto creado = api.guardarProducto(null, datos);
+        api.guardarProducto(7L, datos);
+
+        assertEquals("POST http://servidor/api/v1/productos", t.urls.get(0));
+        assertEquals("PUT http://servidor/api/v1/productos/7", t.urls.get(1));
+        assertTrue(t.cuerpos.get(0).contains("\"stockInicial\":12"));
+        assertEquals("Granos del Valle", creado.getNombreProveedor());
+    }
+
+    @Test
+    void productoDesactivadoNoSeOfreceParaMovimientos() throws Exception {
+        TransporteFalso t = new TransporteFalso();
+        t.respuesta = new Transporte.Respuesta(200, """
+                [{"id":1,"codigo":"A","nombre":"Activo","stock":3,"stockMinimo":1,"activo":1},
+                 {"id":2,"codigo":"B","nombre":"Viejo","stock":0,"stockMinimo":1,"activo":0}]""");
+        ClienteApi api = new ClienteApi("http://servidor", t);
+
+        List<Producto> activos = api.listarProductosActivos();
+
+        assertEquals(1, activos.size());
+        Producto viejo = api.listarProductos(null).get(1);
+        assertEquals("INACTIVO", viejo.getEstado());
+    }
+
+    @Test
+    void leeMotivosYReporte() throws Exception {
+        TransporteFalso t = new TransporteFalso();
+        t.respuesta = new Transporte.Respuesta(200, """
+                [{"codigo":"DANO","etiqueta":"Daño","tipo":"SALIDA"}]""");
+        ClienteApi api = new ClienteApi("http://servidor", t);
+        List<Motivo> motivos = api.listarMotivos();
+        assertEquals(TipoMovimiento.SALIDA, motivos.get(0).tipo());
+        assertEquals("Daño", motivos.get(0).toString());
+
+        t.respuesta = new Transporte.Respuesta(200, """
+                {"desde":"2026-12-01","hasta":"2026-12-31","totalMovimientos":2,"unidadesEntrada":5,
+                 "unidadesSalida":3,"ajustes":0,
+                 "porMotivo":[{"tipo":"SALIDA","motivo":"Venta","unidades":3,"movimientos":1}],
+                 "productosMasMovidos":[],"valorPorProveedor":[{"proveedor":"Sin proveedor","productos":1,"valor":900}]}""");
+        ReporteInventario r = api.obtenerReporte(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+        assertEquals("GET http://servidor/api/v1/reportes/resumen?desde=2026-12-01&hasta=2026-12-31", t.urls.get(1));
+        assertEquals(3, r.unidadesSalida());
+        assertEquals("Venta", r.porMotivo().get(0).motivo());
+    }
+
+    @Test
+    void movimientoMuestraMotivoYDetalle() throws Exception {
+        TransporteFalso t = new TransporteFalso();
+        t.respuesta = new Transporte.Respuesta(200, """
+                [{"id":1,"tipo":"SALIDA","cantidad":2,"stockAnterior":5,"stockResultante":3,
+                  "categoria":"DANO","motivoEtiqueta":"Daño","motivo":"caja rota","referencia":"ACTA-1"}]""");
+        ClienteApi api = new ClienteApi("http://servidor", t);
+
+        Movimiento m = api.listarMovimientos().get(0);
+
+        assertEquals("Daño (caja rota)", m.getMotivoCompleto());
+        assertEquals("ACTA-1", m.referencia());
     }
 }
