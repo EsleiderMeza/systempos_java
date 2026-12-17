@@ -1,0 +1,57 @@
+# Pipeline de integración continua de AlmaStock
+# Cada push compila y prueba los tres entornos y publica los reportes como evidencia (ISO 29119).
+
+stages:
+  - pruebas
+  - empaquetado
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2"
+
+cache:
+  key: "$CI_JOB_NAME"
+  paths:
+    - .m2/
+    - movil/.gradle/
+
+backend:pruebas:
+  stage: pruebas
+  image: maven:3.9-eclipse-temurin-17
+  script:
+    - cd backend
+    - mvn -B verify
+  artifacts:
+    when: always
+    reports:
+      junit: backend/target/surefire-reports/TEST-*.xml
+    paths:
+      - backend/target/site/jacoco/
+  coverage: '/Total.*?([0-9]{1,3})%/'
+
+escritorio:pruebas:
+  stage: pruebas
+  image: maven:3.9-eclipse-temurin-17
+  script:
+    - cd escritorio
+    - mvn -B verify
+  artifacts:
+    when: always
+    reports:
+      junit: escritorio/target/surefire-reports/TEST-*.xml
+    paths:
+      - escritorio/target/AlmaStock-escritorio.jar
+      - escritorio/target/site/jacoco/
+
+movil:pruebas:
+  stage: pruebas
+  image: ghcr.io/cirruslabs/android-sdk:35
+  script:
+    - cd movil
+    - chmod +x gradlew
+    - ./gradlew --no-daemon testDebugUnitTest assembleRelease
+  artifacts:
+    when: always
+    reports:
+      junit: movil/app/build/test-results/testDebugUnitTest/TEST-*.xml
+    paths:
+      - movil/app/build/outputs/apk/release/app-release.apk
