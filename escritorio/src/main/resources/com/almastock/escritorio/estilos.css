@@ -179,3 +179,30 @@
 .icono-menu { -fx-fill: #9ca3af; }
 .item-menu:hover .icono-menu { -fx-fill: #6b7280; }
 .item-menu:selected .icono-menu { -fx-fill: -acento; }
+
+/* Fila seleccionada: fondo lila suave como en la web, sin las líneas azules de foco de JavaFX */
+.table-view, .table-view:focused {
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-selection-bar: -acento-suave;
+    -fx-selection-bar-non-focused: -acento-suave;
+}
+.table-view .table-cell,
+.table-view .table-row-cell:selected .table-cell,
+.table-view:focused .table-row-cell:selected .table-cell,
+.table-view .table-row-cell:focused .table-cell {
+    -fx-border-color: transparent;
+    -fx-background-color: transparent;
+}
+.table-view:focused .table-row-cell:focused,
+.table-view:focused .table-row-cell:selected:focused {
+    -fx-background-insets: 0;
+    -fx-border-color: transparent transparent #f3f4f6 transparent;
+}
+.table-view .table-row-cell:selected,
+.table-view:focused .table-row-cell:selected {
+    -fx-background-color: -acento-suave;
+    -fx-background-insets: 0;
+}
+.table-view .table-row-cell:selected .table-cell { -fx-text-fill: -acento; -fx-font-weight: bold; }
+.table-row-cell:selected { -fx-table-cell-border-color: transparent; }
