@@ -3,7 +3,7 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title>Productos - SystemPOS</title>
+    <title>Productos - AlmaStock</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/sidebar.css}">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
@@ -435,20 +435,7 @@
 <body>
 <div class="layout">
     <!-- Sidebar -->
-    <aside class="sidebar">
-        <h2 class="logo">SystemPOS+</h2>
-        <nav>
-            <a href="/dashboard">🏠 Dashboard</a>
-            <a href="/ventas">🛒 Ventas</a>
-            <a href="/productos">📦 Productos</a>
-            <a href="/inventario">📊 Inventario</a>
-            <a href="/clientes">👥 Clientes</a>
-            <a href="/proveedores">🚚 Proveedores</a>
-            <a href="/reportes">📈 Reportes</a>
-            <a href="/configuracion" sec:authorize="hasRole('ADMIN')">⚙️ Configuración</a>
-            <a href="/logout" class="logout">Salir</a>
-        </nav>
-    </aside>
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
 
     <!-- Main content -->
     <main class="content">

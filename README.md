@@ -1,16 +1,16 @@
-# SystemPOS – Sistema de Punto de Venta en Java + Spring Boot + MySQL (Docker)
+# AlmaStock – Sistema de Inventario para Almacenes
 
-SystemPOS es un sistema de punto de venta desarrollado en **Java + Spring Boot**, utilizando **MySQL 8** como base de datos. El proyecto está completamente dockerizado para facilitar su despliegue y funcionamiento en cualquier entorno.
+AlmaStock es un sistema de inventario para cualquier almacén o supermercado: productos, proveedores, entradas, salidas, ajustes, kardex por producto, alertas de stock bajo y reportes. Tiene tres clientes que comparten la misma API: sitio web, aplicación de escritorio y aplicación móvil.
 
----
+> **Caso base:** el proyecto parte de *SystemPOS*, un punto de venta en Java + Spring Boot desarrollado previamente. Se transformó en un sistema de inventario: el inventario y el kardex son el centro y las ventas quedan como un tipo de salida.
 
 ## 🚀 Características principales
 
-* Backend desarrollado en **Java 17** + **Spring Boot**
+* Backend en **Java 17** + **Spring Boot 3**, vistas web con Thymeleaf
 * Base de datos **MySQL 8**
-* Contenedores usando **Docker Compose**
-* Persistencia de datos en volúmenes
-* API expuesta en `http://localhost:8081` (según configuración)
+* Kardex: historial de cada entrada, salida y ajuste con stock anterior y resultante
+* API REST `/api/v1` para las apps de escritorio y móvil
+* Contenedores con **Docker Compose**
 
 ---
 

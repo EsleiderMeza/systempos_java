@@ -1,1 +1,22 @@
-<!-- Fragmento sidebar -->
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<!-- Menú lateral único, reutilizado por todas las páginas (evita duplicar el menú en cada vista) -->
+<aside class="sidebar" th:fragment="sidebar">
+    <h2 class="logo">AlmaStock</h2>
+    <nav>
+        <a th:href="@{/dashboard}">🏠 Inicio</a>
+        <a th:href="@{/inventario}">📊 Inventario</a>
+        <a th:href="@{/inventario/movimientos}">🔁 Movimientos</a>
+        <a th:href="@{/productos}">📦 Productos</a>
+        <a th:href="@{/proveedores}">🚚 Proveedores</a>
+        <a th:href="@{/ventas}">📤 Salidas por venta</a>
+        <a th:href="@{/clientes}">👥 Clientes</a>
+        <a th:href="@{/reportes}">📈 Reportes</a>
+        <a th:href="@{/configuracion}" sec:authorize="hasRole('ADMIN')">⚙️ Configuración</a>
+        <a th:href="@{/logout}" class="logout">Salir</a>
+    </nav>
+</aside>
+</body>
+</html>

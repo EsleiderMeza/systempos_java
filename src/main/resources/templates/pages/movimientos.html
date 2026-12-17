@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Movimientos de inventario - AlmaStock</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+</head>
+<body>
+<div class="layout">
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+
+    <main class="content">
+        <header class="topbar">
+            <h1>🔁 Movimientos de inventario</h1>
+        </header>
+
+        <div th:if="${mensaje}" class="alert" style="background:#e6ffed">
+            <span th:text="${mensaje}"></span>
+        </div>
+        <div th:if="${error}" class="alert" style="background:#ffebee; color:#c62828">
+            <span th:text="${error}"></span>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">Registrar movimiento</h3>
+            <form th:action="@{/inventario/movimientos}" method="post"
+                  style="display:grid; grid-template-columns: 2fr 1fr 1fr 2fr auto; gap:12px; align-items:end;">
+                <label>Producto
+                    <select name="productoId" required>
+                        <option th:each="p : ${productos}" th:value="${p.id}"
+                                th:selected="${p.id == productoSeleccionado}"
+                                th:text="${p.codigo + ' - ' + p.nombre + ' (stock ' + p.stock + ')'}">Producto</option>
+                    </select>
+                </label>
+                <label>Tipo
+                    <select name="tipo" required>
+                        <option th:each="t : ${tipos}" th:value="${t}" th:text="${t}">ENTRADA</option>
+                    </select>
+                </label>
+                <label>Cantidad
+                    <input type="number" name="cantidad" min="0" required>
+                </label>
+                <label>Motivo
+                    <input type="text" name="motivo" maxlength="255" placeholder="Compra, devolución, merma...">
+                </label>
+                <button type="submit" class="button">Guardar</button>
+            </form>
+            <p style="color:#666; font-size:13px; margin-bottom:0;">
+                En un AJUSTE la cantidad es el nuevo stock total (por ejemplo, después de un conteo físico).
+            </p>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;" th:text="${titulo}">Últimos movimientos</h3>
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Fecha</th><th>Producto</th><th>Tipo</th><th>Cantidad</th>
+                    <th>Stock anterior</th><th>Stock resultante</th><th>Motivo</th><th>Usuario</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(movimientos)}">
+                    <td colspan="8" style="text-align:center; color:#888;">Aún no hay movimientos registrados</td>
+                </tr>
+                <tr th:each="m : ${movimientos}">
+                    <td th:text="${#temporals.format(m.fecha, 'yyyy-MM-dd HH:mm')}">fecha</td>
+                    <td><a th:href="@{/inventario/kardex/{id}(id=${m.producto.id})}" th:text="${m.producto.nombre}">producto</a></td>
+                    <td th:text="${m.tipo}">tipo</td>
+                    <td th:text="${m.cantidad}">0</td>
+                    <td th:text="${m.stockAnterior}">0</td>
+                    <td th:text="${m.stockResultante}">0</td>
+                    <td th:text="${m.motivo}">motivo</td>
+                    <td th:text="${m.usuario}">usuario</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+</body>
+</html>

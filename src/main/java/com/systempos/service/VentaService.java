@@ -24,6 +24,9 @@ public class VentaService {
     @Autowired
     private UsuarioRepository usuarioRepository;
 
+    @Autowired
+    private InventarioService inventarioService;
+
     /**
      * Registra una nueva venta
      * @Transactional asegura que TODO se guarde o TODO falle (atomicidad)
@@ -42,16 +45,11 @@ public class VentaService {
             // Guardar detalle
             detalleVentaRepository.save(detalle);
 
-            // Actualizar stock del producto
-            Producto producto = detalle.getProducto();
-            int nuevoStock = producto.getStock() - detalle.getCantidad();
-
-            if (nuevoStock < 0) {
-                throw new RuntimeException("Stock insuficiente para: " + producto.getNombre());
-            }
-
-            producto.setStock(nuevoStock);
-            productoRepository.save(producto);
+            // Descontar stock y dejar la salida registrada en el kardex
+            String usuario = venta.getUsuario() == null ? null : venta.getUsuario().getUsuario();
+            inventarioService.registrarMovimiento(new com.systempos.dto.MovimientoRequest(
+                    detalle.getProducto().getId(), TipoMovimiento.SALIDA, detalle.getCantidad(),
+                    "Venta #" + ventaGuardada.getId()), usuario);
         }
 
         return ventaGuardada;

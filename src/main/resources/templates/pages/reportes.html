@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title>Reportes - SystemPOS</title>
+    <title>Reportes - AlmaStock</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/sidebar.css}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -12,20 +11,7 @@
 <body>
 <div class="layout">
     <!-- Sidebar -->
-    <aside class="sidebar">
-        <h2 class="logo">SystemPOS+</h2>
-        <nav>
-            <a href="/dashboard">🏠 Dashboard</a>
-            <a href="/ventas">🛒 Ventas</a>
-            <a href="/productos">📦 Productos</a>
-            <a href="/inventario">📊 Inventario</a>
-            <a href="/clientes">👥 Clientes</a>
-            <a href="/proveedores">🚚 Proveedores</a>
-            <a href="/reportes">📈 Reportes</a>
-            <a href="/configuracion" sec:authorize="hasRole('ADMIN')">⚙️ Configuración</a>
-            <a href="/logout" class="logout">Salir</a>
-        </nav>
-    </aside>
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
 
     <!-- Main content -->
     <main class="content">

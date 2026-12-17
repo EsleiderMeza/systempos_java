@@ -3,7 +3,7 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title>Configuración - SystemPOS</title>
+    <title>Configuración - AlmaStock</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/sidebar.css}">
     <link rel="stylesheet" th:href="@{/css/configuracion.css}">
@@ -12,20 +12,7 @@
 <body>
 <div class="layout">
     <!-- Sidebar -->
-    <aside class="sidebar">
-        <h2 class="logo">SystemPOS+</h2>
-        <nav>
-            <a href="/dashboard">🏠 Dashboard</a>
-            <a href="/ventas">🛒 Ventas</a>
-            <a href="/productos">📦 Productos</a>
-            <a href="/inventario">📊 Inventario</a>
-            <a href="/clientes">👥 Clientes</a>
-            <a href="/proveedores">🚚 Proveedores</a>
-            <a href="/reportes">📈 Reportes</a>
-            <a href="/configuracion" sec:authorize="hasRole('ADMIN')">⚙️ Configuración</a>
-            <a href="/logout" class="logout">Salir</a>
-        </nav>
-    </aside>
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
 
     <!-- Main content -->
     <main class="content">
@@ -236,7 +223,7 @@
                 <form>
                     <div class="form-row">
                         <label>Nombre del Negocio:</label>
-                        <input type="text" placeholder="SystemPOS+">
+                        <input type="text" placeholder="AlmaStock">
                     </div>
                     <div class="form-row">
                         <label>Dirección:</label>

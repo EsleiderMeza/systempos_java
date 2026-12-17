@@ -3,7 +3,7 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title>Detalle de Venta - SystemPOS</title>
+    <title>Detalle de Venta - AlmaStock</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/sidebar.css}">
     <style>
@@ -63,20 +63,7 @@
 
 <div class="layout">
     <!-- Sidebar -->
-    <aside class="sidebar">
-        <h2 class="logo">SystemPOS+</h2>
-        <nav>
-            <a href="/dashboard">🏠 Dashboard</a>
-            <a href="/ventas">🛒 Ventas</a>
-            <a href="/productos">📦 Productos</a>
-            <a href="/inventario">📊 Inventario</a>
-            <a href="/clientes">👥 Clientes</a>
-            <a href="/proveedores">🚚 Proveedores</a>
-            <a href="/reportes">📈 Reportes</a>
-            <a href="/configuracion" sec:authorize="hasRole('ADMIN')">⚙️ Configuración</a>
-            <a href="/logout" class="logout">Salir</a>
-        </nav>
-    </aside>
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
 
     <!-- Main content -->
     <main class="content">
@@ -92,9 +79,9 @@
 
         <div class="ticket">
             <div class="ticket-header">
-                <h2 style="margin:0 0 8px 0;">SystemPOS+</h2>
-                <p style="margin:0; color:#666; font-size:14px;">Sistema de Punto de Venta</p>
-                <p style="margin:8px 0 0 0; font-size:12px; color:#999;">www.systempos.com</p>
+                <h2 style="margin:0 0 8px 0;">AlmaStock</h2>
+                <p style="margin:0; color:#666; font-size:14px;">Sistema de Inventario para Almacenes</p>
+                <p style="margin:8px 0 0 0; font-size:12px; color:#999;"></p>
             </div>
 
             <div class="ticket-info">
