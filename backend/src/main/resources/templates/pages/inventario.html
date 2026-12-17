@@ -13,7 +13,7 @@
     <main class="content">
         <header class="topbar">
             <h1>Inventario</h1>
-            <p>Resumen y existencias de todos los productos</p>
+            <p>Catálogo de productos y existencias en bodega</p>
         </header>
 
         <div th:if="${mensaje}" class="alert alert-ok" th:text="${mensaje}"></div>
@@ -21,77 +21,100 @@
 
         <section class="kpis">
             <div class="kpi">
-                <div class="kpi-titulo"><span class="punto azul"></span>Productos</div>
-                <div class="kpi-valor" th:text="${totalProductos}">0</div>
+                <div class="kpi-titulo"><span class="punto azul"></span>Productos activos</div>
+                <div class="kpi-valor" th:text="${resumen.totalProductos()}">0</div>
             </div>
-            <a class="kpi" th:href="@{/inventario/stock-bajo}" style="text-decoration:none; color:inherit">
+            <a class="kpi enlace" th:href="@{/inventario/stock-bajo}">
                 <div class="kpi-titulo"><span class="punto ambar"></span>Stock bajo</div>
-                <div class="kpi-valor" th:text="${stockBajo.size()}">0</div>
+                <div class="kpi-valor" th:text="${resumen.productosStockBajo()}">0</div>
             </a>
-            <a class="kpi" th:href="@{/inventario/sin-stock}" style="text-decoration:none; color:inherit">
+            <a class="kpi enlace" th:href="@{/inventario/sin-stock}">
                 <div class="kpi-titulo"><span class="punto rojo"></span>Agotados</div>
-                <div class="kpi-valor" th:text="${sinStock.size()}">0</div>
+                <div class="kpi-valor" th:text="${resumen.productosSinStock()}">0</div>
             </a>
             <div class="kpi">
-                <div class="kpi-titulo"><span class="punto verde"></span>Valor del inventario</div>
-                <div class="kpi-valor" th:text="'$ ' + ${#numbers.formatDecimal(valorTotal, 1, 'POINT', 0, 'COMMA')}">$0</div>
+                <div class="kpi-titulo"><span class="punto verde"></span>Valor en bodega (costo)</div>
+                <div class="kpi-valor" th:text="'$ ' + ${#numbers.formatDecimal(resumen.valorCosto(), 1, 'POINT', 0, 'COMMA')}">$0</div>
             </div>
         </section>
 
         <div class="barra">
-            <input type="search" id="buscarProducto" placeholder="Buscar por nombre o código…"
+            <input type="search" id="buscarProducto" placeholder="Buscar por nombre, código o proveedor…"
                    style="flex:1" oninput="filtrarTabla()">
             <a th:href="@{/inventario/movimientos}" class="button secundario">Registrar movimiento</a>
-            <a th:href="@{/productos}" class="button">+ Nuevo producto</a>
+            <a th:href="@{/productos/nuevo}" class="button">+ Nuevo producto</a>
         </div>
 
         <div class="card tabla-tarjeta">
             <table class="table" id="tablaInventario">
                 <thead>
                 <tr>
-                    <th>Código</th><th>Producto</th><th>Stock</th><th>Mínimo</th>
-                    <th>Precio compra</th><th>Precio venta</th><th>Estado</th><th></th>
+                    <th>Código</th><th>Producto</th><th>Proveedor</th><th>Stock</th><th>Mínimo</th>
+                    <th>Costo</th><th>Precio venta</th><th>Estado</th><th></th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:if="${inventario == null or inventario.isEmpty()}">
-                    <td colspan="8" class="vacio">No hay productos en el inventario</td>
+                    <td colspan="9" class="vacio">No hay productos en el inventario</td>
                 </tr>
-                <tr th:each="p : ${inventario}">
+                <tr th:each="p : ${inventario}" th:classappend="${p.activo == 0} ? 'inactivo'">
                     <td th:text="${p.codigo}"></td>
                     <td th:text="${p.nombre}"></td>
+                    <td class="suave" th:text="${p.proveedor != null ? p.proveedor.nombre : '—'}"></td>
                     <td><strong th:text="${p.stock}"></strong></td>
                     <td th:text="${p.stockMinimo}"></td>
-                    <td th:text="'$ ' + ${#numbers.formatDecimal(p.precioCompra, 1, 'POINT', 0, 'COMMA')}"></td>
-                    <td th:text="'$ ' + ${#numbers.formatDecimal(p.precioVenta, 1, 'POINT', 0, 'COMMA')}"></td>
+                    <td class="sin-salto" th:text="'$ ' + ${#numbers.formatDecimal(p.precioCompra, 1, 'POINT', 0, 'COMMA')}"></td>
+                    <td class="sin-salto" th:text="'$ ' + ${#numbers.formatDecimal(p.precioVenta, 1, 'POINT', 0, 'COMMA')}"></td>
                     <td>
-                        <span th:if="${p.stock == 0}" class="pill pill-agotado">AGOTADO</span>
-                        <span th:if="${p.stock > 0 and p.stock <= p.stockMinimo}" class="pill pill-bajo">STOCK BAJO</span>
-                        <span th:if="${p.stock > p.stockMinimo}" class="pill pill-ok">OK</span>
+                        <span th:if="${p.activo == 0}" class="pill pill-inactivo">INACTIVO</span>
+                        <th:block th:if="${p.activo != 0}">
+                            <span th:if="${p.stock == 0}" class="pill pill-agotado">AGOTADO</span>
+                            <span th:if="${p.stock > 0 and p.stock <= p.stockMinimo}" class="pill pill-bajo">STOCK BAJO</span>
+                            <span th:if="${p.stock > p.stockMinimo}" class="pill pill-ok">OK</span>
+                        </th:block>
                     </td>
-                    <td style="text-align:right; white-space:nowrap">
+                    <td class="acciones-fila">
                         <a th:href="@{/inventario/kardex/{id}(id=${p.id})}" class="button secundario">Kardex</a>
-                        <button type="button" th:data-id="${p.id}" th:data-nombre="${p.nombre}" th:data-stock="${p.stock}"
+                        <a th:href="@{/productos/{id}/editar(id=${p.id})}" class="button secundario">Editar</a>
+                        <button type="button" th:if="${p.activo != 0}"
+                                th:data-id="${p.id}" th:data-nombre="${p.nombre}" th:data-stock="${p.stock}"
                                 onclick="abrirModalStock(this.dataset.id, this.dataset.nombre, this.dataset.stock)">+ Entrada</button>
+                        <form th:if="${p.activo == 0}" method="post" th:action="@{/productos/{id}/estado(id=${p.id})}" class="en-linea">
+                            <input type="hidden" name="activo" value="true">
+                            <button type="submit" class="secundario">Activar</button>
+                        </form>
                     </td>
                 </tr>
                 </tbody>
             </table>
         </div>
+        <p class="subtitulo">El stock solo cambia con movimientos (entradas, salidas y ajustes), así cada unidad queda registrada en el kardex.</p>
     </main>
 </div>
 
-<!-- Modal: entrada rápida de stock -->
+<!-- Modal: entrada rápida de mercancía -->
 <div id="modalStock" class="modal-fondo">
     <div class="modal">
         <h3>Registrar entrada</h3>
         <p class="subtitulo" id="modalProductoNombre"></p>
-        <form method="post" th:action="@{/inventario/agregar-stock}" id="formAgregarStock">
+        <form method="post" th:action="@{/inventario/movimientos}">
             <input type="hidden" name="productoId" id="modalProductoId">
-            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <input type="hidden" name="tipo" value="ENTRADA">
             <div class="campo" style="margin-top:14px">
+                <label for="modalMotivo">Motivo</label>
+                <select name="categoria" id="modalMotivo">
+                    <option value="COMPRA">Compra</option>
+                    <option value="DEVOLUCION_CLIENTE">Devolución de cliente</option>
+                    <option value="OTRA_ENTRADA">Otra entrada</option>
+                </select>
+            </div>
+            <div class="campo">
                 <label for="modalCantidad">Cantidad que entra</label>
                 <input type="number" name="cantidad" id="modalCantidad" min="1" value="1" required>
+            </div>
+            <div class="campo">
+                <label for="modalReferencia">Referencia (factura o remisión, opcional)</label>
+                <input type="text" name="referencia" id="modalReferencia" maxlength="60" placeholder="FAC-0001">
             </div>
             <p class="subtitulo">Stock resultante: <strong id="nuevoStockPreview">0</strong></p>
             <div class="acciones">

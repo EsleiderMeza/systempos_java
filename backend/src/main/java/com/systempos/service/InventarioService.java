@@ -5,6 +5,7 @@ import com.systempos.dto.ResumenInventarioDTO;
 import com.systempos.exception.DatoInvalidoException;
 import com.systempos.exception.RecursoNoEncontradoException;
 import com.systempos.exception.StockInsuficienteException;
+import com.systempos.model.MotivoMovimiento;
 import com.systempos.model.MovimientoInventario;
 import com.systempos.model.Producto;
 import com.systempos.model.TipoMovimiento;
@@ -37,8 +38,12 @@ public class InventarioService {
         this.movimientoRepository = movimientoRepository;
     }
 
+    /** Todos los productos: primero los activos y luego por nombre. */
     public List<Producto> obtenerInventarioCompleto() {
-        return productoRepository.findAll();
+        return productoRepository.findAll().stream()
+                .sorted(Comparator.comparing((Producto p) -> p.getActivo() == null || p.getActivo() != ACTIVO)
+                        .thenComparing(p -> p.getNombre() == null ? "" : p.getNombre(), String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
     public List<Producto> obtenerProductosStockBajo() {
@@ -46,30 +51,16 @@ public class InventarioService {
     }
 
     public List<Producto> obtenerProductosSinStock() {
-        return productoRepository.findByStock(SIN_STOCK);
+        return productoRepository.findByStockAndActivo(SIN_STOCK, ACTIVO);
     }
 
     public List<Producto> obtenerProductosActivos() {
         return productoRepository.findByActivo(ACTIVO);
     }
 
-    public double calcularValorTotalInventario() {
-        return valorizar(productoRepository.findAll(), Producto::getPrecioCompra).doubleValue();
-    }
-
-    public double calcularValorPotencialVentas() {
-        return valorizar(productoRepository.findAll(), Producto::getPrecioVenta).doubleValue();
-    }
-
-    public List<Producto> obtenerProductosMasCostosos(int limite) {
-        return productoRepository.findAll().stream()
-                .sorted(Comparator.comparing(Producto::getPrecioVenta).reversed())
-                .limit(limite)
-                .toList();
-    }
-
     public ResumenInventarioDTO obtenerResumen() {
-        List<Producto> productos = productoRepository.findAll();
+        // Solo cuentan los productos activos: los desactivados conservan su historial pero no su valor
+        List<Producto> productos = productoRepository.findByActivo(ACTIVO);
         long stockBajo = productos.stream().filter(this::tieneStockBajo).count();
         long sinStock = productos.stream().filter(p -> stockDe(p) == SIN_STOCK).count();
         return new ResumenInventarioDTO(
@@ -80,25 +71,17 @@ public class InventarioService {
                 valorizar(productos, Producto::getPrecioVenta));
     }
 
-    /** Fija el stock a un valor absoluto (usado por la vista web). */
-    public Producto actualizarStock(Long productoId, Integer nuevoStock) {
-        return registrarMovimiento(new MovimientoRequest(productoId, TipoMovimiento.AJUSTE, nuevoStock, "Ajuste manual"), null);
-    }
-
-    public Producto agregarStock(Long productoId, Integer cantidad) {
-        return registrarMovimiento(new MovimientoRequest(productoId, TipoMovimiento.ENTRADA, cantidad, "Entrada de mercancía"), null);
-    }
-
-    public Producto reducirStock(Long productoId, Integer cantidad) {
-        return registrarMovimiento(new MovimientoRequest(productoId, TipoMovimiento.SALIDA, cantidad, "Salida de mercancía"), null);
-    }
 
     /**
      * Aplica un movimiento al stock del producto y lo deja registrado en el kardex.
      */
     @Transactional
     public Producto registrarMovimiento(MovimientoRequest request, String usuario) {
+        MotivoMovimiento categoria = resolverCategoria(request.tipo(), request.categoria());
         Producto producto = buscarProducto(request.productoId());
+        if (producto.getActivo() != null && producto.getActivo() == 0) {
+            throw new DatoInvalidoException("El producto " + producto.getNombre() + " está inactivo");
+        }
         int stockAnterior = stockDe(producto);
         int stockResultante = calcularStockResultante(producto, request.tipo(), request.cantidad());
 
@@ -111,7 +94,9 @@ public class InventarioService {
         movimiento.setCantidad(request.cantidad());
         movimiento.setStockAnterior(stockAnterior);
         movimiento.setStockResultante(stockResultante);
-        movimiento.setMotivo(request.motivo());
+        movimiento.setCategoria(categoria);
+        movimiento.setMotivo(limpiar(request.motivo()));
+        movimiento.setReferencia(limpiar(request.referencia()));
         movimiento.setUsuario(usuario);
         movimientoRepository.save(movimiento);
 
@@ -125,6 +110,21 @@ public class InventarioService {
 
     public List<MovimientoInventario> obtenerUltimosMovimientos() {
         return movimientoRepository.findTop50ByOrderByFechaDesc();
+    }
+
+    MotivoMovimiento resolverCategoria(TipoMovimiento tipo, MotivoMovimiento categoria) {
+        if (categoria == null) {
+            return MotivoMovimiento.porDefecto(tipo);
+        }
+        if (categoria.getTipo() != tipo) {
+            throw new DatoInvalidoException("El motivo '" + categoria.getEtiqueta()
+                    + "' no corresponde a un movimiento de tipo " + tipo);
+        }
+        return categoria;
+    }
+
+    private static String limpiar(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.trim();
     }
 
     int calcularStockResultante(Producto producto, TipoMovimiento tipo, Integer cantidad) {

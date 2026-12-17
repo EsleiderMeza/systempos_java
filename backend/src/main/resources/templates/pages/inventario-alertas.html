@@ -3,7 +3,7 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title th:text="${titulo} + ' - AlmaStock'">Alertas - AlmaStock</title>
+    <title>Alertas - AlmaStock</title>
     <link rel="stylesheet" th:href="@{/css/tema.css}">
 </head>
 <body>
@@ -12,35 +12,38 @@
 
     <main class="content">
         <header class="topbar">
-            <h1 th:text="${titulo}">Alertas de stock</h1>
-            <p>Productos que necesitan reposición</p>
+            <h1>Alertas</h1>
+            <p>Productos activos que necesitan reposición</p>
         </header>
 
-        <div class="barra" style="justify-content:flex-start">
-            <a th:href="@{/inventario/stock-bajo}" class="button" th:classappend="${titulo != 'Productos con Stock Bajo'} ? 'secundario'">Stock bajo</a>
-            <a th:href="@{/inventario/sin-stock}" class="button" th:classappend="${titulo != 'Productos sin Stock'} ? 'secundario'">Agotados</a>
+        <div class="pestanas">
+            <a th:href="@{/inventario/stock-bajo}" th:classappend="${filtro == 'bajo'} ? 'activa'">Stock bajo o agotado</a>
+            <a th:href="@{/inventario/sin-stock}" th:classappend="${filtro == 'agotados'} ? 'activa'">Solo agotados</a>
         </div>
 
         <div class="card tabla-tarjeta">
             <table class="table">
                 <thead>
-                <tr><th>Código</th><th>Producto</th><th>Stock</th><th>Mínimo</th><th>Precio venta</th><th>Estado</th><th></th></tr>
+                <tr><th>Código</th><th>Producto</th><th>Proveedor</th><th>Stock</th><th>Mínimo</th><th>Faltan</th><th>Estado</th><th></th></tr>
                 </thead>
                 <tbody>
                 <tr th:if="${productos == null or productos.isEmpty()}">
-                    <td colspan="7" class="vacio">Todo en orden: ningún producto en esta lista</td>
+                    <td colspan="8" class="vacio">Todo en orden: ningún producto en esta lista</td>
                 </tr>
                 <tr th:each="p : ${productos}">
                     <td th:text="${p.codigo}"></td>
                     <td th:text="${p.nombre}"></td>
+                    <td class="suave" th:text="${p.proveedor != null ? p.proveedor.nombre : '—'}"></td>
                     <td><strong th:text="${p.stock}"></strong></td>
                     <td th:text="${p.stockMinimo}"></td>
-                    <td th:text="'$ ' + ${#numbers.formatDecimal(p.precioVenta, 1, 'POINT', 0, 'COMMA')}"></td>
+                    <td th:text="${p.stockMinimo - p.stock > 0 ? p.stockMinimo - p.stock : 0}"></td>
                     <td>
                         <span th:if="${p.stock == 0}" class="pill pill-agotado">AGOTADO</span>
                         <span th:if="${p.stock > 0}" class="pill pill-bajo">STOCK BAJO</span>
                     </td>
-                    <td style="text-align:right"><a th:href="@{/inventario/kardex/{id}(id=${p.id})}" class="button secundario">Kardex</a></td>
+                    <td class="acciones-fila">
+                        <a th:href="@{/inventario/kardex/{id}(id=${p.id})}" class="button">Registrar entrada</a>
+                    </td>
                 </tr>
                 </tbody>
             </table>

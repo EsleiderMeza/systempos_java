@@ -13,37 +13,50 @@
     <main class="content">
         <header class="topbar">
             <h1>Movimientos</h1>
-            <p>Entradas, salidas y ajustes con su historial (kardex)</p>
+            <p>Todo lo que entra y sale de la bodega, con su motivo</p>
         </header>
 
         <div th:if="${mensaje}" class="alert alert-ok" th:text="${mensaje}"></div>
         <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
 
         <div class="card">
-            <form th:action="@{/inventario/movimientos}" method="post" class="form-grid">
-                <div class="campo"><label>Producto</label>
-                    <select name="productoId" required>
-                        <option th:each="p : ${productos}" th:value="${p.id}"
-                                th:selected="${p.id == productoSeleccionado}"
-                                th:text="${p.codigo + ' - ' + p.nombre + ' (stock ' + p.stock + ')'}">Producto</option>
-                    </select>
+            <h3>Registrar movimiento</h3>
+            <form th:action="@{/inventario/movimientos}" method="post" id="formMovimiento">
+                <div class="tipos" role="radiogroup">
+                    <label class="tipo-opcion"><input type="radio" name="tipo" value="ENTRADA" checked>
+                        <span><strong>Entrada</strong><small>Llega mercancía</small></span></label>
+                    <label class="tipo-opcion"><input type="radio" name="tipo" value="SALIDA">
+                        <span><strong>Salida</strong><small>Sale de bodega</small></span></label>
+                    <label class="tipo-opcion"><input type="radio" name="tipo" value="AJUSTE">
+                        <span><strong>Ajuste</strong><small>Conteo o corrección</small></span></label>
                 </div>
-                <div class="campo"><label>Tipo</label>
-                    <select name="tipo" required>
-                        <option th:each="t : ${tipos}" th:value="${t}" th:text="${t}">ENTRADA</option>
-                    </select>
+                <div class="form-movimiento">
+                    <div class="campo"><label for="productoId">Producto</label>
+                        <select name="productoId" id="productoId" required>
+                            <option th:each="p : ${productos}" th:value="${p.id}"
+                                    th:selected="${p.id == productoSeleccionado}"
+                                    th:text="${p.codigo + ' · ' + p.nombre + ' (stock ' + p.stock + ')'}">Producto</option>
+                        </select>
+                    </div>
+                    <div class="campo"><label for="categoria">Motivo</label>
+                        <select name="categoria" id="categoria" required>
+                            <option th:each="m : ${motivos}" th:value="${m.name()}" th:data-tipo="${m.tipo.name()}"
+                                    th:text="${m.etiqueta}">Motivo</option>
+                        </select>
+                    </div>
+                    <div class="campo"><label for="cantidad" id="etiquetaCantidad">Cantidad</label>
+                        <input type="number" name="cantidad" id="cantidad" min="0" value="1" required>
+                    </div>
+                    <div class="campo"><label for="referencia">Referencia (opcional)</label>
+                        <input type="text" name="referencia" id="referencia" maxlength="60" placeholder="Factura, remisión o acta">
+                    </div>
+                    <div class="campo ancho"><label for="motivo">Detalle (opcional)</label>
+                        <input type="text" name="motivo" id="motivo" maxlength="255" placeholder="Ej.: caja golpeada en el transporte">
+                    </div>
+                    <button type="submit">Registrar</button>
                 </div>
-                <div class="campo"><label>Cantidad</label>
-                    <input type="number" name="cantidad" min="0" value="1" required>
-                </div>
-                <div class="campo"><label>Motivo</label>
-                    <input type="text" name="motivo" maxlength="255" placeholder="Compra, merma, devolución…">
-                </div>
-                <button type="submit">Registrar</button>
+                <p class="subtitulo" id="ayudaTipo"></p>
             </form>
-            <p class="subtitulo" style="margin-top:12px">
-                En un AJUSTE la cantidad es el nuevo stock total (por ejemplo, después de un conteo físico).
-            </p>
         </div>
 
         <div class="barra"><strong th:text="${titulo}">Últimos movimientos</strong>
@@ -52,21 +65,25 @@
             <table class="table">
                 <thead>
                 <tr>
-                    <th>Fecha</th><th>Producto</th><th>Tipo</th><th>Cantidad</th>
-                    <th>Stock</th><th>Motivo</th><th>Usuario</th>
+                    <th>Fecha</th><th>Producto</th><th>Tipo</th><th>Motivo</th><th>Cantidad</th>
+                    <th>Stock</th><th>Referencia</th><th>Usuario</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:if="${#lists.isEmpty(movimientos)}">
-                    <td colspan="7" class="vacio">Aún no hay movimientos registrados</td>
+                    <td colspan="8" class="vacio">Aún no hay movimientos registrados</td>
                 </tr>
                 <tr th:each="m : ${movimientos}">
                     <td th:text="${#temporals.format(m.fecha, 'dd MMM yyyy, HH:mm')}">fecha</td>
                     <td><a th:href="@{/inventario/kardex/{id}(id=${m.producto.id})}" th:text="${m.producto.nombre}">producto</a></td>
                     <td><span class="pill" th:classappend="${m.tipo.name() == 'ENTRADA'} ? 'pill-entrada' : (${m.tipo.name() == 'SALIDA'} ? 'pill-salida' : 'pill-ajuste')" th:text="${m.tipo}">tipo</span></td>
+                    <td>
+                        <span th:text="${m.categoria != null ? m.categoria.etiqueta : '—'}">motivo</span>
+                        <small class="suave bloque" th:if="${m.motivo != null}" th:text="${m.motivo}">detalle</small>
+                    </td>
                     <td th:text="${m.cantidad}">0</td>
-                    <td th:text="${m.stockAnterior + '  →  ' + m.stockResultante}">0</td>
-                    <td th:text="${m.motivo}">motivo</td>
+                    <td class="sin-salto" th:text="${m.stockAnterior + ' → ' + m.stockResultante}">0</td>
+                    <td class="suave" th:text="${m.referencia ?: '—'}">ref</td>
                     <td th:text="${m.usuario}">usuario</td>
                 </tr>
                 </tbody>
@@ -74,5 +91,27 @@
         </div>
     </main>
 </div>
+<script>
+    const ayudas = {
+        ENTRADA: 'La cantidad se suma al stock.',
+        SALIDA: 'La cantidad se descuenta del stock. No se permite sacar más de lo que hay.',
+        AJUSTE: 'En un ajuste la cantidad es el nuevo stock total, por ejemplo después de un conteo físico.'
+    };
+    const selectMotivo = document.getElementById('categoria');
+    function aplicarTipo() {
+        const tipo = document.querySelector('input[name=tipo]:checked').value;
+        let primero = null;
+        for (const op of selectMotivo.options) {
+            const visible = op.dataset.tipo === tipo;
+            op.hidden = !visible; op.disabled = !visible;
+            if (visible && !primero) primero = op;
+        }
+        if (selectMotivo.selectedOptions[0]?.disabled !== false) selectMotivo.value = primero.value;
+        document.getElementById('etiquetaCantidad').textContent = tipo === 'AJUSTE' ? 'Nuevo stock total' : 'Cantidad';
+        document.getElementById('ayudaTipo').textContent = ayudas[tipo];
+    }
+    document.querySelectorAll('input[name=tipo]').forEach(r => r.addEventListener('change', aplicarTipo));
+    aplicarTipo();
+</script>
 </body>
 </html>

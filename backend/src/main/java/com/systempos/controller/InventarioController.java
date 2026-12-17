@@ -1,6 +1,8 @@
 package com.systempos.controller;
 
 import com.systempos.dto.MovimientoRequest;
+import com.systempos.model.MotivoMovimiento;
+import com.systempos.model.MovimientoInventario;
 import com.systempos.model.Producto;
 import com.systempos.model.TipoMovimiento;
 import com.systempos.service.InventarioService;
@@ -10,8 +12,15 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
+/**
+ * Vistas web del inventario: existencias, movimientos (kardex) y alertas.
+ */
 @Controller
 @RequestMapping("/inventario")
 public class InventarioController {
@@ -22,92 +31,28 @@ public class InventarioController {
         this.inventarioService = inventarioService;
     }
 
-    /**
-     * Vista principal del inventario
-     */
     @GetMapping
     public String mostrarInventario(Model model) {
-        List<Producto> inventarioCompleto = inventarioService.obtenerInventarioCompleto();
-        List<Producto> stockBajo = inventarioService.obtenerProductosStockBajo();
-        List<Producto> sinStock = inventarioService.obtenerProductosSinStock();
-
-        double valorTotal = inventarioService.calcularValorTotalInventario();
-        double valorPotencial = inventarioService.calcularValorPotencialVentas();
-
-        model.addAttribute("inventario", inventarioCompleto);
-        model.addAttribute("stockBajo", stockBajo);
-        model.addAttribute("sinStock", sinStock);
-        model.addAttribute("valorTotal", valorTotal);
-        model.addAttribute("valorPotencial", valorPotencial);
-        model.addAttribute("totalProductos", inventarioCompleto.size());
-
+        model.addAttribute("inventario", inventarioService.obtenerInventarioCompleto());
+        model.addAttribute("resumen", inventarioService.obtenerResumen());
         return "pages/inventario";
     }
 
-    /**
-     * Actualizar stock de un producto
-     */
-    @PostMapping("/actualizar-stock")
-    public String actualizarStock(@RequestParam Long productoId,
-                                  @RequestParam Integer nuevoStock,
-                                  RedirectAttributes redirectAttributes) {
-        try {
-            inventarioService.actualizarStock(productoId, nuevoStock);
-            redirectAttributes.addFlashAttribute("mensaje", "Stock actualizado exitosamente");
-        } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Error al actualizar stock: " + e.getMessage());
-        }
-        return "redirect:/inventario";
-    }
-
-    /**
-     * Agregar stock a un producto
-     */
-    @PostMapping("/agregar-stock")
-    public String agregarStock(@RequestParam Long productoId,
-                               @RequestParam Integer cantidad,
-                               RedirectAttributes redirectAttributes) {
-        try {
-            inventarioService.agregarStock(productoId, cantidad);
-            redirectAttributes.addFlashAttribute("mensaje", "Stock agregado exitosamente");
-        } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Error al agregar stock: " + e.getMessage());
-        }
-        return "redirect:/inventario";
-    }
-
-    /**
-     * Vista de productos con stock bajo
-     */
-    @GetMapping("/stock-bajo")
-    public String verStockBajo(Model model) {
-        List<Producto> stockBajo = inventarioService.obtenerProductosStockBajo();
-        model.addAttribute("productos", stockBajo);
-        model.addAttribute("titulo", "Productos con Stock Bajo");
-        return "pages/inventario-alertas";
-    }
-
-    /**
-     * Vista de productos sin stock
-     */
-    @GetMapping("/sin-stock")
-    public String verSinStock(Model model) {
-        List<Producto> sinStock = inventarioService.obtenerProductosSinStock();
-        model.addAttribute("productos", sinStock);
-        model.addAttribute("titulo", "Productos sin Stock");
-        return "pages/inventario-alertas";
-    }
-
-    /**
-     * Vista de movimientos: formulario para registrar entradas/salidas/ajustes
-     * y los últimos movimientos registrados.
-     */
     @GetMapping("/movimientos")
-    public String verMovimientos(Model model) {
-        model.addAttribute("productos", inventarioService.obtenerProductosActivos());
+    public String verMovimientos(@RequestParam(required = false) Long producto, Model model) {
+        prepararFormularioMovimiento(model, producto);
         model.addAttribute("movimientos", inventarioService.obtenerUltimosMovimientos());
-        model.addAttribute("tipos", TipoMovimiento.values());
         model.addAttribute("titulo", "Últimos movimientos");
+        return "pages/movimientos";
+    }
+
+    @GetMapping("/kardex/{productoId}")
+    public String verKardex(@PathVariable Long productoId, Model model) {
+        prepararFormularioMovimiento(model, productoId);
+        List<MovimientoInventario> kardex = inventarioService.obtenerKardex(productoId);
+        model.addAttribute("movimientos", kardex);
+        model.addAttribute("titulo", kardex.isEmpty() ? "Kardex del producto"
+                : "Kardex de " + kardex.get(0).getProducto().getNombre());
         return "pages/movimientos";
     }
 
@@ -115,31 +60,45 @@ public class InventarioController {
     public String registrarMovimiento(@RequestParam Long productoId,
                                       @RequestParam TipoMovimiento tipo,
                                       @RequestParam Integer cantidad,
+                                      @RequestParam(required = false) MotivoMovimiento categoria,
                                       @RequestParam(required = false) String motivo,
+                                      @RequestParam(required = false) String referencia,
                                       Principal principal,
                                       RedirectAttributes redirectAttributes) {
         try {
-            String usuario = principal == null ? null : principal.getName();
             Producto producto = inventarioService.registrarMovimiento(
-                    new MovimientoRequest(productoId, tipo, cantidad, motivo), usuario);
+                    new MovimientoRequest(productoId, tipo, cantidad, categoria, motivo, referencia),
+                    principal == null ? null : principal.getName());
             redirectAttributes.addFlashAttribute("mensaje",
                     "Movimiento registrado. Stock actual de " + producto.getNombre() + ": " + producto.getStock());
         } catch (RuntimeException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/inventario/movimientos";
+        return "redirect:/inventario/kardex/" + productoId;
     }
 
-    /**
-     * Kardex (historial de movimientos) de un producto.
-     */
-    @GetMapping("/kardex/{productoId}")
-    public String verKardex(@PathVariable Long productoId, Model model) {
-        model.addAttribute("productos", inventarioService.obtenerProductosActivos());
-        model.addAttribute("movimientos", inventarioService.obtenerKardex(productoId));
+    @GetMapping("/stock-bajo")
+    public String verStockBajo(Model model) {
+        model.addAttribute("productos", inventarioService.obtenerProductosStockBajo());
+        model.addAttribute("filtro", "bajo");
+        return "pages/inventario-alertas";
+    }
+
+    @GetMapping("/sin-stock")
+    public String verSinStock(Model model) {
+        model.addAttribute("productos", inventarioService.obtenerProductosSinStock());
+        model.addAttribute("filtro", "agotados");
+        return "pages/inventario-alertas";
+    }
+
+    private void prepararFormularioMovimiento(Model model, Long productoSeleccionado) {
+        List<Producto> productos = inventarioService.obtenerProductosActivos();
+        Map<TipoMovimiento, List<MotivoMovimiento>> motivos = Arrays.stream(TipoMovimiento.values())
+                .collect(Collectors.toMap(Function.identity(), MotivoMovimiento::delTipo));
+        model.addAttribute("productos", productos);
         model.addAttribute("tipos", TipoMovimiento.values());
-        model.addAttribute("titulo", "Kardex del producto");
-        model.addAttribute("productoSeleccionado", productoId);
-        return "pages/movimientos";
+        model.addAttribute("motivos", MotivoMovimiento.values());
+        model.addAttribute("motivosPorTipo", motivos);
+        model.addAttribute("productoSeleccionado", productoSeleccionado);
     }
 }

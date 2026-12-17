@@ -10,19 +10,16 @@
         <span class="marca-nombre">AlmaStock</span>
     </div>
     <nav>
-        <span class="seccion">GENERAL</span>
-        <a th:href="@{/dashboard}" th:classappend="${ruta == '/dashboard'} ? 'activo'"><span class="icono">⌂</span> Inicio</a>
+        <a th:href="@{/dashboard}" th:classappend="${ruta == '/dashboard' or ruta == '/'} ? 'activo'"><span class="icono">⌂</span> Inicio</a>
         <span class="seccion">INVENTARIO</span>
-        <a th:href="@{/inventario}" th:classappend="${ruta == '/inventario'} ? 'activo'"><span class="icono">▦</span> Inventario</a>
+        <a th:href="@{/inventario}" th:classappend="${ruta == '/inventario' or #strings.startsWith(ruta, '/productos')} ? 'activo'"><span class="icono">▦</span> Inventario</a>
         <a th:href="@{/inventario/movimientos}" th:classappend="${#strings.startsWith(ruta, '/inventario/movimientos') or #strings.startsWith(ruta, '/inventario/kardex')} ? 'activo'"><span class="icono">⇄</span> Movimientos</a>
         <a th:href="@{/inventario/stock-bajo}" th:classappend="${#strings.startsWith(ruta, '/inventario/stock-bajo') or #strings.startsWith(ruta, '/inventario/sin-stock')} ? 'activo'"><span class="icono">△</span> Alertas</a>
-        <a th:href="@{/productos}" th:classappend="${#strings.startsWith(ruta, '/productos')} ? 'activo'"><span class="icono">◫</span> Productos</a>
         <a th:href="@{/proveedores}" th:classappend="${#strings.startsWith(ruta, '/proveedores')} ? 'activo'"><span class="icono">⛟</span> Proveedores</a>
-        <span class="seccion">OPERACIÓN</span>
-        <a th:href="@{/ventas}" th:classappend="${#strings.startsWith(ruta, '/ventas')} ? 'activo'"><span class="icono">↗</span> Salidas por venta</a>
-        <a th:href="@{/clientes}" th:classappend="${#strings.startsWith(ruta, '/clientes')} ? 'activo'"><span class="icono">☺</span> Clientes</a>
+        <span class="seccion">ANÁLISIS</span>
         <a th:href="@{/reportes}" th:classappend="${#strings.startsWith(ruta, '/reportes')} ? 'activo'"><span class="icono">▤</span> Reportes</a>
-        <a th:href="@{/configuracion}" sec:authorize="hasRole('ADMIN')" th:classappend="${#strings.startsWith(ruta, '/configuracion')} ? 'activo'"><span class="icono">⚙</span> Configuración</a>
+        <span class="seccion" sec:authorize="hasRole('ADMIN')">ADMINISTRACIÓN</span>
+        <a th:href="@{/usuarios}" sec:authorize="hasRole('ADMIN')" th:classappend="${#strings.startsWith(ruta, '/usuarios')} ? 'activo'"><span class="icono">☺</span> Usuarios</a>
     </nav>
     <div class="perfil">
         <div class="avatar" th:text="${#strings.substring(#authentication.name, 0, 1).toUpperCase()}">U</div>

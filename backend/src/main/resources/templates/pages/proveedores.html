@@ -1,141 +1,75 @@
-<!-- Página proveedores -->
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <title>Proveedores - AlmaStock</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
-    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
     <link rel="stylesheet" th:href="@{/css/tema.css}">
 </head>
 <body>
 <div class="layout">
-    <!-- Sidebar -->
     <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
 
-    <!-- Main content -->
     <main class="content">
         <header class="topbar">
-            <h1>🚚 Gestión de Proveedores</h1>
+            <h1>Proveedores</h1>
+            <p>Quién abastece cada producto de la bodega</p>
         </header>
 
-        <!-- Mensajes -->
-        <div th:if="${mensaje}" class="alert" style="background:#e6ffed">
-            <span th:text="${mensaje}"></span>
-        </div>
-        <div th:if="${error}" class="alert" style="background:#ffebee; color:#c62828">
-            <span th:text="${error}"></span>
-        </div>
+        <div th:if="${mensaje}" class="alert alert-ok" th:text="${mensaje}"></div>
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
 
-        <!-- Formulario de Proveedor -->
-        <div class="card">
-            <h3 th:text="${editando != null} ? 'Editar Proveedor' : 'Nuevo Proveedor'">Nuevo Proveedor</h3>
-            <form method="post"
-                  th:action="${editando != null} ? @{/proveedores/actualizar} : @{/proveedores/guardar}"
-                  th:object="${proveedor}">
-
-                <input type="hidden" th:field="*{id}" th:if="${editando != null}">
-
-                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-
-                    <div class="form-row">
-                        <label>Nombre de la Empresa:</label>
-                        <input type="text" th:field="*{nombre}" placeholder="Ej: Distribuidora ABC" required>
+        <div class="dos-columnas inverso">
+            <div class="card">
+                <h3 th:text="${editando} ? 'Editar proveedor' : 'Nuevo proveedor'">Nuevo proveedor</h3>
+                <form method="post" th:action="@{/proveedores/guardar}" th:object="${proveedor}" class="form-apilado">
+                    <input type="hidden" th:field="*{id}">
+                    <div class="campo"><label for="nombre">Empresa</label>
+                        <input type="text" th:field="*{nombre}" placeholder="Distribuidora ABC" required></div>
+                    <div class="campo"><label for="documento">NIT</label>
+                        <input type="text" th:field="*{documento}" placeholder="900123456-7" required></div>
+                    <div class="campo"><label for="telefono">Teléfono</label>
+                        <input type="text" th:field="*{telefono}" placeholder="601 2345678" required></div>
+                    <div class="campo"><label for="email">Correo (opcional)</label>
+                        <input type="email" th:field="*{email}" placeholder="pedidos@proveedor.com"></div>
+                    <div class="campo"><label for="direccion">Dirección</label>
+                        <input type="text" th:field="*{direccion}" placeholder="Calle 10 # 20-30" required></div>
+                    <div class="pie-form">
+                        <a th:if="${editando}" th:href="@{/proveedores}" class="button secundario">Cancelar</a>
+                        <button type="submit" th:text="${editando} ? 'Guardar cambios' : 'Agregar proveedor'">Guardar</button>
                     </div>
-
-                    <div class="form-row">
-                        <label>RUC/NIT:</label>
-                        <input type="text" th:field="*{documento}" placeholder="Ej: 20123456789" required>
-                    </div>
-
-                    <div class="form-row">
-                        <label>Teléfono:</label>
-                        <input type="text" th:field="*{telefono}" placeholder="Ej: 01-2345678" required>
-                    </div>
-
-                    <div class="form-row">
-                        <label>Email:</label>
-                        <input type="email" th:field="*{email}" placeholder="contacto@proveedor.com">
-                    </div>
-
-                    <div class="form-row" style="grid-column: 1 / -1;">
-                        <label>Dirección:</label>
-                        <input type="text" th:field="*{direccion}" placeholder="Ej: Av. Industrial 123" required>
-                    </div>
-                </div>
-
-                <div style="margin-top: 16px; display: flex; gap: 8px;">
-                    <button type="submit" class="button">
-                        <span th:text="${editando != null} ? 'Actualizar' : 'Guardar'">Guardar</span>
-                    </button>
-                    <a th:if="${editando != null}" href="/proveedores" class="button"
-                       style="background:#6c757d; text-decoration:none;">
-                        Cancelar
-                    </a>
-                </div>
-            </form>
-        </div>
-
-        <!-- Tabla de Proveedores -->
-        <div class="card">
-            <h3>Lista de Proveedores</h3>
-            <table class="table">
-                <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Empresa</th>
-                    <th>RUC/NIT</th>
-                    <th>Teléfono</th>
-                    <th>Email</th>
-                    <th>Dirección</th>
-                    <th>Fecha Registro</th>
-                    <th>Acciones</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:if="${proveedores == null or proveedores.isEmpty()}">
-                    <td colspan="8" style="text-align:center">No hay proveedores registrados</td>
-                </tr>
-                <tr th:each="p : ${proveedores}">
-                    <td th:text="${p.id}"></td>
-                    <td th:text="${p.nombre}"></td>
-                    <td th:text="${p.documento}"></td>
-                    <td th:text="${p.telefono}"></td>
-                    <td th:text="${p.email}"></td>
-                    <td th:text="${p.direccion}" class="small"></td>
-                    <td th:text="${p.creadoEn != null ? #temporals.format(p.creadoEn, 'dd/MM/yyyy') : 'N/A'}"></td>
-                    <td>
-                        <a th:href="@{/proveedores/editar/{id}(id=${p.id})}"
-                           class="button" style="font-size:12px; padding:6px 10px;">
-                            ✏️ Editar
-                        </a>
-                        <a th:href="@{/proveedores/eliminar/{id}(id=${p.id})}"
-                           class="button"
-                           style="background:#dc3545; font-size:12px; padding:6px 10px;"
-                           onclick="return confirm('¿Está seguro de eliminar este proveedor?')">
-                            🗑️ Eliminar
-                        </a>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Estadísticas -->
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-top:16px;">
-            <div class="card" style="text-align:center;">
-                <h4>Total Proveedores</h4>
-                <h2 th:text="${proveedores != null ? proveedores.size() : 0}">0</h2>
+                </form>
             </div>
-            <div class="card" style="text-align:center;">
-                <h4>Proveedores Activos</h4>
-                <h2 th:text="${proveedores != null ? proveedores.size() : 0}" style="color:#28a745;">0</h2>
-            </div>
-            <div class="card" style="text-align:center;">
-                <h4>Productos Asociados</h4>
-                <h2>0</h2>
-                <p class="small">Próximamente</p>
+
+            <div>
+                <div class="card tabla-tarjeta">
+                    <table class="table">
+                        <thead>
+                        <tr><th>Empresa</th><th>NIT</th><th>Contacto</th><th>Productos</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(proveedores)}">
+                            <td colspan="5" class="vacio">Aún no hay proveedores</td>
+                        </tr>
+                        <tr th:each="p : ${proveedores}">
+                            <td><strong th:text="${p.nombre}"></strong>
+                                <small class="suave bloque" th:text="${p.direccion}"></small></td>
+                            <td th:text="${p.documento}"></td>
+                            <td><span th:text="${p.telefono}"></span>
+                                <small class="suave bloque" th:text="${p.email}"></small></td>
+                            <td th:text="${productosPorProveedor.get(p.id)}">0</td>
+                            <td class="acciones-fila">
+                                <a th:href="@{/proveedores/{id}/editar(id=${p.id})}" class="button secundario">Editar</a>
+                                <form method="post" th:action="@{/proveedores/{id}/eliminar(id=${p.id})}" class="en-linea"
+                                      th:if="${productosPorProveedor.get(p.id) == 0}">
+                                    <button type="submit" class="secundario" onclick="return confirm('¿Eliminar este proveedor?')">Eliminar</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="subtitulo">Un proveedor con productos asociados no se puede eliminar.</p>
             </div>
         </div>
     </main>

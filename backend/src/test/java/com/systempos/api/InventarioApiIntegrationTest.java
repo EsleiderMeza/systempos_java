@@ -106,8 +106,38 @@ class InventarioApiIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "VENDEDOR")
+    @WithMockUser(roles = "OPERADOR")
     void soloAdminPuedeDesactivarProductos() throws Exception {
         mvc.perform(delete("/api/v1/productos/" + productoId)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "bodega")
+    void salidaConMotivoYReferenciaQuedaEnElReporte() throws Exception {
+        String salida = """
+                {"productoId": %d, "tipo": "SALIDA", "cantidad": 2, "categoria": "VENCIMIENTO", "referencia": "ACTA-5"}
+                """.formatted(productoId);
+        mvc.perform(post("/api/v1/inventario/movimientos")
+                        .contentType(MediaType.APPLICATION_JSON).content(salida))
+                .andExpect(status().isCreated());
+
+        mvc.perform(get("/api/v1/inventario/movimientos/producto/" + productoId))
+                .andExpect(jsonPath("$[0].categoria").value("VENCIMIENTO"))
+                .andExpect(jsonPath("$[0].referencia").value("ACTA-5"));
+        mvc.perform(get("/api/v1/reportes/resumen"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unidadesSalida").value(2))
+                .andExpect(jsonPath("$.porMotivo[0].motivo").value("Vencimiento"));
+    }
+
+    @Test
+    @WithMockUser
+    void catalogoDeMotivosYFechaInvalida() throws Exception {
+        mvc.perform(get("/api/v1/inventario/motivos"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.codigo == 'DANO')].etiqueta").value("Daño"));
+        mvc.perform(get("/api/v1/reportes/resumen").param("desde", "ayer"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("El parámetro 'desde' no tiene un valor válido"));
     }
 }

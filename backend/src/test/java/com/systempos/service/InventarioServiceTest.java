@@ -5,6 +5,7 @@ import com.systempos.dto.ResumenInventarioDTO;
 import com.systempos.exception.DatoInvalidoException;
 import com.systempos.exception.RecursoNoEncontradoException;
 import com.systempos.exception.StockInsuficienteException;
+import com.systempos.model.MotivoMovimiento;
 import com.systempos.model.MovimientoInventario;
 import com.systempos.model.Producto;
 import com.systempos.model.TipoMovimiento;
@@ -66,7 +67,7 @@ class InventarioServiceTest {
         prepararProducto(p);
 
         Producto resultado = servicio.registrarMovimiento(
-                new MovimientoRequest(1L, TipoMovimiento.ENTRADA, 7, "Compra"), "admin");
+                new MovimientoRequest(1L, TipoMovimiento.ENTRADA, 7, MotivoMovimiento.COMPRA, " llegó pedido ", "FAC-01"), "admin");
 
         assertThat(resultado.getStock()).isEqualTo(17);
         ArgumentCaptor<MovimientoInventario> captor = ArgumentCaptor.forClass(MovimientoInventario.class);
@@ -75,6 +76,9 @@ class InventarioServiceTest {
         assertThat(mov.getStockAnterior()).isEqualTo(10);
         assertThat(mov.getStockResultante()).isEqualTo(17);
         assertThat(mov.getUsuario()).isEqualTo("admin");
+        assertThat(mov.getCategoria()).isEqualTo(MotivoMovimiento.COMPRA);
+        assertThat(mov.getMotivo()).isEqualTo("llegó pedido");
+        assertThat(mov.getReferencia()).isEqualTo("FAC-01");
     }
 
     @Test
@@ -84,7 +88,7 @@ class InventarioServiceTest {
         prepararProducto(p);
 
         Producto resultado = servicio.registrarMovimiento(
-                new MovimientoRequest(1L, TipoMovimiento.SALIDA, 10, null), null);
+                MovimientoRequest.simple(1L, TipoMovimiento.SALIDA, 10, null), null);
 
         assertThat(resultado.getStock()).isZero();
     }
@@ -96,7 +100,7 @@ class InventarioServiceTest {
         prepararProducto(p);
 
         assertThatThrownBy(() -> servicio.registrarMovimiento(
-                new MovimientoRequest(1L, TipoMovimiento.SALIDA, 4, null), null))
+                MovimientoRequest.simple(1L, TipoMovimiento.SALIDA, 4, null), null))
                 .isInstanceOf(StockInsuficienteException.class);
         verify(productoRepository, never()).save(any());
         verify(movimientoRepository, never()).save(any());
@@ -108,7 +112,10 @@ class InventarioServiceTest {
         Producto p = producto(1, 8, 5, "1000", "1500");
         prepararProducto(p);
 
-        assertThat(servicio.actualizarStock(1L, 0).getStock()).isZero();
+        Producto resultado = servicio.registrarMovimiento(
+                new MovimientoRequest(1L, TipoMovimiento.AJUSTE, 0, MotivoMovimiento.CONTEO_FISICO, null, null), "admin");
+
+        assertThat(resultado.getStock()).isZero();
     }
 
     @Test
@@ -129,7 +136,8 @@ class InventarioServiceTest {
     void productoInexistente() {
         when(productoRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> servicio.agregarStock(99L, 5))
+        assertThatThrownBy(() -> servicio.registrarMovimiento(
+                MovimientoRequest.simple(99L, TipoMovimiento.ENTRADA, 5, null), null))
                 .isInstanceOf(RecursoNoEncontradoException.class);
         assertThatThrownBy(() -> servicio.obtenerKardex(99L))
                 .isInstanceOf(RecursoNoEncontradoException.class);
@@ -138,7 +146,7 @@ class InventarioServiceTest {
     @Test
     @DisplayName("El resumen cuenta alertas y valoriza el inventario a costo y a precio de venta")
     void resumenDelInventario() {
-        when(productoRepository.findAll()).thenReturn(List.of(
+        when(productoRepository.findByActivo(1)).thenReturn(List.of(
                 producto(1, 10, 5, "1000", "1500"),
                 producto(2, 5, 5, "200", "300"),
                 producto(3, 0, 2, "50", "80")));
@@ -158,11 +166,58 @@ class InventarioServiceTest {
         Producto incompleto = producto(1, 0, 5, "1000", "1500");
         incompleto.setStock(null);
         incompleto.setPrecioCompra(null);
-        when(productoRepository.findAll()).thenReturn(List.of(incompleto));
+        when(productoRepository.findByActivo(1)).thenReturn(List.of(incompleto));
 
         ResumenInventarioDTO resumen = servicio.obtenerResumen();
 
         assertThat(resumen.productosSinStock()).isEqualTo(1);
         assertThat(resumen.valorCosto()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    @DisplayName("Una salida sin motivo queda como 'Otra salida'")
+    void motivoPorDefecto() {
+        Producto p = producto(1, 10, 5, "1000", "1500");
+        prepararProducto(p);
+
+        servicio.registrarMovimiento(MovimientoRequest.simple(1L, TipoMovimiento.SALIDA, 2, null), "op");
+
+        ArgumentCaptor<MovimientoInventario> captor = ArgumentCaptor.forClass(MovimientoInventario.class);
+        verify(movimientoRepository).save(captor.capture());
+        assertThat(captor.getValue().getCategoria()).isEqualTo(MotivoMovimiento.OTRA_SALIDA);
+    }
+
+    @Test
+    @DisplayName("Un motivo de salida no se acepta en una entrada")
+    void motivoQueNoCorrespondeAlTipo() {
+        assertThatThrownBy(() -> servicio.registrarMovimiento(
+                new MovimientoRequest(1L, TipoMovimiento.ENTRADA, 3, MotivoMovimiento.VENCIMIENTO, null, null), null))
+                .isInstanceOf(DatoInvalidoException.class)
+                .hasMessageContaining("Vencimiento");
+        verify(productoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("No se registran movimientos sobre un producto desactivado")
+    void productoInactivo() {
+        Producto p = producto(1, 10, 5, "1000", "1500");
+        p.setActivo(0);
+        prepararProducto(p);
+
+        assertThatThrownBy(() -> servicio.registrarMovimiento(
+                MovimientoRequest.simple(1L, TipoMovimiento.SALIDA, 1, null), null))
+                .isInstanceOf(DatoInvalidoException.class)
+                .hasMessageContaining("inactivo");
+        verify(movimientoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Cada tipo de movimiento tiene sus propios motivos")
+    void motivosPorTipo() {
+        assertThat(MotivoMovimiento.delTipo(TipoMovimiento.SALIDA)).contains(
+                MotivoMovimiento.VENTA, MotivoMovimiento.DANO, MotivoMovimiento.VENCIMIENTO,
+                MotivoMovimiento.DEVOLUCION_PROVEEDOR, MotivoMovimiento.USO_INTERNO, MotivoMovimiento.PERDIDA);
+        assertThat(MotivoMovimiento.delTipo(TipoMovimiento.ENTRADA)).doesNotContain(MotivoMovimiento.VENTA);
+        assertThat(MotivoMovimiento.porDefecto(TipoMovimiento.AJUSTE)).isEqualTo(MotivoMovimiento.CONTEO_FISICO);
     }
 }

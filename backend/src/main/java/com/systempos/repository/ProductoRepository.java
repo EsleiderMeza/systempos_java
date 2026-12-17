@@ -16,10 +16,12 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     List<Producto> findByActivo(Integer activo);
 
-    List<Producto> findByStock(Integer stock);
+    List<Producto> findByStockAndActivo(Integer stock, Integer activo);
 
-    @Query("SELECT p FROM Producto p WHERE p.stock <= p.stockMinimo")
+    @Query("SELECT p FROM Producto p WHERE p.activo = 1 AND p.stock <= p.stockMinimo ORDER BY p.stock")
     List<Producto> findConStockBajo();
+
+    long countByProveedorId(Long proveedorId);
 
     List<Producto> findByNombreContainingIgnoreCaseOrCodigoContainingIgnoreCase(String nombre, String codigo);
 }

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Usuarios - AlmaStock</title>
+    <link rel="stylesheet" th:href="@{/css/tema.css}">
+</head>
+<body>
+<div class="layout">
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+
+    <main class="content">
+        <header class="topbar">
+            <h1>Usuarios</h1>
+            <p>Quién puede entrar al sistema y con qué rol</p>
+        </header>
+
+        <div th:if="${mensaje}" class="alert alert-ok" th:text="${mensaje}"></div>
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <div class="dos-columnas inverso">
+            <div class="card">
+                <h3 th:text="${editando} ? 'Editar usuario' : 'Nuevo usuario'">Nuevo usuario</h3>
+                <form method="post" th:action="@{/usuarios/guardar}" th:object="${usuario}" class="form-apilado">
+                    <input type="hidden" th:field="*{id}">
+                    <div class="campo"><label for="nombre">Nombre</label>
+                        <input type="text" th:field="*{nombre}" required></div>
+                    <div class="campo"><label for="usuario">Usuario</label>
+                        <input type="text" th:field="*{usuario}" required></div>
+                    <div class="campo"><label for="email">Correo</label>
+                        <input type="email" th:field="*{email}" required></div>
+                    <div class="campo"><label for="rol">Rol</label>
+                        <select th:field="*{rol}">
+                            <option value="operador">Operador de bodega</option>
+                            <option value="admin">Administrador</option>
+                        </select></div>
+                    <div class="campo"><label for="nuevaClave" th:text="${editando} ? 'Nueva contraseña (vacío = no cambiar)' : 'Contraseña'">Contraseña</label>
+                        <input type="password" name="nuevaClave" id="nuevaClave" minlength="6"
+                               th:required="${!editando}" autocomplete="new-password"></div>
+                    <div class="pie-form">
+                        <a th:if="${editando}" th:href="@{/usuarios}" class="button secundario">Cancelar</a>
+                        <button type="submit" th:text="${editando} ? 'Guardar cambios' : 'Crear usuario'">Guardar</button>
+                    </div>
+                </form>
+            </div>
+
+            <div>
+                <div class="card tabla-tarjeta">
+                    <table class="table">
+                        <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="u : ${usuarios}">
+                            <td><strong th:text="${u.nombre}"></strong><small class="suave bloque" th:text="${u.email}"></small></td>
+                            <td th:text="${u.usuario}"></td>
+                            <td><span class="pill" th:classappend="${u.rol == 'admin'} ? 'pill-ajuste' : 'pill-inactivo'"
+                                      th:text="${u.rol == 'admin'} ? 'ADMIN' : 'OPERADOR'"></span></td>
+                            <td><span th:if="${u.estado == 1}" class="pill pill-ok">ACTIVO</span>
+                                <span th:unless="${u.estado == 1}" class="pill pill-agotado">INACTIVO</span></td>
+                            <td class="acciones-fila">
+                                <a th:href="@{/usuarios/{id}/editar(id=${u.id})}" class="button secundario">Editar</a>
+                                <form method="post" th:action="@{/usuarios/{id}/estado(id=${u.id})}" class="en-linea"
+                                      th:if="${u.usuario != #authentication.name}">
+                                    <input type="hidden" name="activo" th:value="${u.estado != 1}">
+                                    <button type="submit" class="secundario" th:text="${u.estado == 1} ? 'Desactivar' : 'Activar'">Desactivar</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="subtitulo">Los operadores registran movimientos; solo los administradores gestionan usuarios y eliminan productos por API.</p>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

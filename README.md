@@ -1,6 +1,20 @@
 # AlmaStock – Sistema de Inventario para Almacenes
 
-AlmaStock es un sistema de inventario para cualquier almacén o supermercado: productos, proveedores, entradas, salidas, ajustes, kardex por producto, alertas de stock bajo y reportes. Tiene tres clientes que comparten la misma API:
+AlmaStock es un sistema de inventario para cualquier bodega, almacén o supermercado. Controla qué entra y qué sale de la bodega y por qué: cada movimiento (entrada, salida o ajuste) queda en el kardex del producto con su motivo y una referencia opcional (factura, remisión o acta).
+
+**Módulos:** Inicio · Inventario (catálogo y existencias) · Movimientos (kardex) · Alertas de stock · Proveedores · Reportes (con exportación CSV) · Usuarios (solo administrador).
+
+**Motivos de movimiento**
+
+| Tipo | Motivos |
+|---|---|
+| Entrada | Compra, Devolución de cliente, Otra entrada |
+| Salida | Venta, Daño, Vencimiento, Devolución a proveedor, Uso interno, Pérdida o robo, Otra salida |
+| Ajuste | Conteo físico, Corrección (la cantidad es el nuevo stock total) |
+
+Reglas: el stock solo cambia con movimientos, no se puede sacar más de lo que hay y un producto no se borra, se desactiva para conservar su historial.
+
+Tiene tres clientes que comparten la misma API:
 
 | Entorno | Tecnología | Carpeta |
 |---|---|---|
@@ -8,7 +22,7 @@ AlmaStock es un sistema de inventario para cualquier almacén o supermercado: pr
 | 🖥️ Aplicación de escritorio | Java 17, JavaFX | [`escritorio/`](escritorio) |
 | 📱 Aplicación móvil | Kotlin, Android, Jetpack Compose | [`movil/`](movil) |
 
-> **Caso base:** el proyecto parte de *SystemPOS*, un punto de venta en Java + Spring Boot desarrollado previamente. Se transformó en un sistema de inventario: el inventario y el kardex son el centro y las ventas quedan como un tipo de salida.
+> **Caso base:** el proyecto parte de *SystemPOS*, un punto de venta en Java + Spring Boot desarrollado previamente. Se transformó en un sistema de inventario: se retiraron el carrito, la facturación, los clientes y las opciones de configuración que no funcionaban; el inventario y el kardex son el centro y una venta es solo uno de los motivos de salida.
 
 ## 🗂 Estructura del repositorio
 
@@ -72,12 +86,16 @@ La usan la app de escritorio y la app móvil. Autenticación **HTTP Basic** con 
 | GET | `/api/v1/inventario/sin-stock` | Productos agotados |
 | GET | `/api/v1/inventario/movimientos` | Últimos 50 movimientos |
 | GET | `/api/v1/inventario/movimientos/producto/{id}` | Kardex de un producto |
-| POST | `/api/v1/inventario/movimientos` | Registra `ENTRADA`, `SALIDA` o `AJUSTE` |
+| POST | `/api/v1/inventario/movimientos` | Registra `ENTRADA`, `SALIDA` o `AJUSTE` con su motivo |
+| GET | `/api/v1/inventario/motivos` | Catálogo de motivos (código, etiqueta, tipo) |
+| GET | `/api/v1/proveedores` | Lista de proveedores |
+| GET | `/api/v1/reportes/resumen?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` | Entradas, salidas por motivo, productos más movidos y valor por proveedor (por defecto, últimos 30 días) |
 
-Ejemplo de movimiento:
+Ejemplo de movimiento (`categoria`, `referencia` y `motivo` son opcionales; sin categoría se usa “Otra entrada”, “Otra salida” o “Conteo físico”):
 
 ```json
-{ "productoId": 1, "tipo": "ENTRADA", "cantidad": 24, "motivo": "Compra a proveedor" }
+{ "productoId": 1, "tipo": "SALIDA", "cantidad": 3, "categoria": "VENCIMIENTO",
+  "referencia": "ACTA-07", "motivo": "Lote vencido en estantería" }
 ```
 
 Errores: `400` datos inválidos, `401` sin credenciales, `403` sin permiso, `404` no existe, `422` regla de negocio (por ejemplo stock insuficiente).

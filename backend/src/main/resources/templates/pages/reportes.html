@@ -4,233 +4,116 @@
 <head>
     <meta charset="UTF-8">
     <title>Reportes - AlmaStock</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
-    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" th:href="@{/css/tema.css}">
 </head>
 <body>
 <div class="layout">
-    <!-- Sidebar -->
     <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
 
-    <!-- Main content -->
     <main class="content">
         <header class="topbar">
-            <h1>📈 Reportes y Estadísticas</h1>
+            <h1>Reportes</h1>
+            <p>Qué entró, qué salió y por qué, en el periodo que elijas</p>
         </header>
 
-        <!-- Resumen General -->
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:24px;">
-            <div class="card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:#fff;">
-                <h4 style="margin:0 0 8px 0; opacity:0.9;">Ventas Hoy</h4>
-                <h2 style="margin:0; font-size:28px;" th:text="'$' + ${#numbers.formatDecimal(resumen.totalVentasHoy, 1, 2)}">$0.00</h2>
-                <p style="margin:8px 0 0 0; opacity:0.8; font-size:13px;" th:text="${resumen.numeroVentasHoy} + ' ventas'">0 ventas</p>
-            </div>
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
 
-            <div class="card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color:#fff;">
-                <h4 style="margin:0 0 8px 0; opacity:0.9;">Ventas del Mes</h4>
-                <h2 style="margin:0; font-size:28px;" th:text="'$' + ${#numbers.formatDecimal(resumen.totalVentasMes, 1, 2)}">$0.00</h2>
-                <p style="margin:8px 0 0 0; opacity:0.8; font-size:13px;" th:text="${resumen.numeroVentasMes} + ' ventas'">0 ventas</p>
-            </div>
+        <form method="get" th:action="@{/reportes}" class="barra filtro-fechas">
+            <div class="campo"><label for="desde">Desde</label>
+                <input type="date" id="desde" name="desde" th:value="${desde}"></div>
+            <div class="campo"><label for="hasta">Hasta</label>
+                <input type="date" id="hasta" name="hasta" th:value="${hasta}"></div>
+            <button type="submit">Consultar</button>
+            <span style="flex:1"></span>
+            <a class="button secundario" th:href="@{/reportes/exportar(desde=${desde}, hasta=${hasta})}">Exportar CSV</a>
+        </form>
 
-            <div class="card" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color:#fff;">
-                <h4 style="margin:0 0 8px 0; opacity:0.9;">Promedio Venta</h4>
-                <h2 style="margin:0; font-size:28px;" th:text="'$' + ${#numbers.formatDecimal(resumen.promedioVenta, 1, 2)}">$0.00</h2>
-                <p style="margin:8px 0 0 0; opacity:0.8; font-size:13px;">Por transacción</p>
-            </div>
-
-            <div class="card" style="background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); color:#fff;">
-                <h4 style="margin:0 0 8px 0; opacity:0.9;">Total Productos</h4>
-                <h2 style="margin:0; font-size:28px;" th:text="${resumen.totalProductos}">0</h2>
-                <p style="margin:8px 0 0 0; opacity:0.8; font-size:13px;" th:text="${resumen.productosStockBajo} + ' con stock bajo'">0 con stock bajo</p>
-            </div>
-        </div>
-
-        <!-- Filtro por rango de fechas -->
-        <div class="card" style="margin-bottom:24px;">
-            <h3>🔍 Reporte por Rango de Fechas</h3>
-            <form method="get" action="/reportes/rango" style="display:flex; gap:12px; align-items:end;">
-                <div class="form-row" style="flex:1;">
-                    <label>Fecha Inicio:</label>
-                    <input type="date" name="fechaInicio" required>
+        <th:block th:if="${reporte != null}">
+            <section class="kpis">
+                <div class="kpi">
+                    <div class="kpi-titulo"><span class="punto azul"></span>Movimientos</div>
+                    <div class="kpi-valor" th:text="${reporte.totalMovimientos()}">0</div>
                 </div>
-                <div class="form-row" style="flex:1;">
-                    <label>Fecha Fin:</label>
-                    <input type="date" name="fechaFin" required>
+                <div class="kpi">
+                    <div class="kpi-titulo"><span class="punto verde"></span>Unidades que entraron</div>
+                    <div class="kpi-valor" th:text="${reporte.unidadesEntrada()}">0</div>
                 </div>
-                <button type="submit" class="button">Generar Reporte</button>
-            </form>
-        </div>
+                <div class="kpi">
+                    <div class="kpi-titulo"><span class="punto rojo"></span>Unidades que salieron</div>
+                    <div class="kpi-valor" th:text="${reporte.unidadesSalida()}">0</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-titulo"><span class="punto ambar"></span>Ajustes</div>
+                    <div class="kpi-valor" th:text="${reporte.ajustes()}">0</div>
+                </div>
+            </section>
 
-        <!-- Gráficos -->
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-bottom:24px;">
-            <!-- Ventas por día del mes -->
-            <div class="card">
-                <h3>📊 Ventas por Día (Mes Actual)</h3>
-                <canvas id="chartVentasDia"></canvas>
+            <div class="dos-columnas iguales">
+                <div class="card">
+                    <h3>Movimientos por motivo</h3>
+                    <table class="table">
+                        <thead><tr><th>Motivo</th><th>Tipo</th><th>Mov.</th><th>Unidades</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(reporte.porMotivo())}"><td colspan="4" class="vacio">Sin movimientos en el periodo</td></tr>
+                        <tr th:each="l : ${reporte.porMotivo()}">
+                            <td th:text="${l.motivo()}"></td>
+                            <td><span class="pill" th:classappend="${l.tipo() == 'ENTRADA'} ? 'pill-entrada' : (${l.tipo() == 'SALIDA'} ? 'pill-salida' : 'pill-ajuste')" th:text="${l.tipo()}"></span></td>
+                            <td th:text="${l.movimientos()}"></td>
+                            <td><strong th:text="${l.unidades()}"></strong></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card">
+                    <h3>Productos con más movimiento</h3>
+                    <table class="table">
+                        <thead><tr><th>Producto</th><th>Entradas</th><th>Salidas</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(reporte.productosMasMovidos())}"><td colspan="3" class="vacio">Sin movimientos en el periodo</td></tr>
+                        <tr th:each="l : ${reporte.productosMasMovidos()}">
+                            <td><span th:text="${l.nombre()}"></span><small class="suave bloque" th:text="${l.codigo()}"></small></td>
+                            <td th:text="${l.entradas()}"></td>
+                            <td th:text="${l.salidas()}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
-            <!-- Ventas por mes del año -->
             <div class="card">
-                <h3>📅 Ventas por Mes (Año Actual)</h3>
-                <canvas id="chartVentasMes"></canvas>
+                <h3>Valor del inventario por proveedor <small class="suave">(stock actual × costo)</small></h3>
+                <table class="table">
+                    <thead><tr><th>Proveedor</th><th>Productos</th><th>Valor</th></tr></thead>
+                    <tbody>
+                    <tr th:each="l : ${reporte.valorPorProveedor()}">
+                        <td th:text="${l.proveedor()}"></td>
+                        <td th:text="${l.productos()}"></td>
+                        <td><strong th:text="'$ ' + ${#numbers.formatDecimal(l.valor(), 1, 'POINT', 0, 'COMMA')}"></strong></td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
 
-            <!-- Productos más vendidos -->
-            <div class="card">
-                <h3>🏆 Top 10 Productos Más Vendidos</h3>
-                <canvas id="chartProductosVendidos"></canvas>
+            <div class="barra"><strong>Detalle de movimientos</strong></div>
+            <div class="card tabla-tarjeta">
+                <table class="table">
+                    <thead><tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th>Motivo</th><th>Cantidad</th><th>Referencia</th><th>Usuario</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(movimientos)}"><td colspan="7" class="vacio">Sin movimientos en el periodo</td></tr>
+                    <tr th:each="m : ${movimientos}">
+                        <td th:text="${#temporals.format(m.fecha, 'dd MMM yyyy, HH:mm')}"></td>
+                        <td th:text="${m.producto.nombre}"></td>
+                        <td><span class="pill" th:classappend="${m.tipo.name() == 'ENTRADA'} ? 'pill-entrada' : (${m.tipo.name() == 'SALIDA'} ? 'pill-salida' : 'pill-ajuste')" th:text="${m.tipo}"></span></td>
+                        <td th:text="${m.categoria != null ? m.categoria.etiqueta : '—'}"></td>
+                        <td th:text="${m.cantidad}"></td>
+                        <td class="suave" th:text="${m.referencia ?: '—'}"></td>
+                        <td th:text="${m.usuario}"></td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
-
-            <!-- Métodos de pago -->
-            <div class="card">
-                <h3>💳 Métodos de Pago</h3>
-                <canvas id="chartMetodosPago"></canvas>
-            </div>
-        </div>
-
-        <!-- Productos más rentables -->
-        <div class="card">
-            <h3>💰 Productos que Generan Más Ingresos</h3>
-            <table class="table">
-                <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Producto</th>
-                    <th>Ingresos Totales</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:if="${productosMasRentables.isEmpty()}">
-                    <td colspan="3" style="text-align:center">No hay datos disponibles</td>
-                </tr>
-                <tr th:each="producto, iterStat : ${productosMasRentables}">
-                    <td th:text="${iterStat.count}"></td>
-                    <td th:text="${producto.key}"></td>
-                    <td th:text="'$' + ${#numbers.formatDecimal(producto.value, 1, 2)}" style="color:#28a745; font-weight:bold;"></td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Ventas recientes del mes -->
-        <div class="card">
-            <h3>📋 Ventas del Mes</h3>
-            <table class="table">
-                <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Fecha</th>
-                    <th>Total</th>
-                    <th>Método Pago</th>
-                    <th>Comprobante</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:if="${ventasMes.isEmpty()}">
-                    <td colspan="5" style="text-align:center">No hay ventas registradas este mes</td>
-                </tr>
-                <tr th:each="v : ${ventasMes}">
-                    <td th:text="${v.id}"></td>
-                    <td th:text="${#temporals.format(v.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
-                    <td th:text="'$' + ${#numbers.formatDecimal(v.total, 1, 2)}" style="color:#28a745; font-weight:bold;"></td>
-                    <td th:text="${v.paymentMethod}"></td>
-                    <td th:text="${v.comprobanteType}"></td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
+        </th:block>
     </main>
 </div>
-
-<script th:inline="javascript">
-    // Datos desde el servidor
-    const ventasPorDia = /*[[${ventasPorDia}]]*/ {};
-    const ventasPorMes = /*[[${ventasPorMes}]]*/ {};
-    const productosMasVendidos = /*[[${productosMasVendidos}]]*/ {};
-    const metodosPago = /*[[${metodosPago}]]*/ {};
-
-    // Gráfico: Ventas por día
-    new Chart(document.getElementById('chartVentasDia'), {
-        type: 'line',
-        data: {
-            labels: Object.keys(ventasPorDia).sort((a, b) => a - b),
-            datasets: [{
-                label: 'Ventas ($)',
-                data: Object.keys(ventasPorDia).sort((a, b) => a - b).map(dia => ventasPorDia[dia]),
-                borderColor: '#667eea',
-                backgroundColor: 'rgba(102, 126, 234, 0.1)',
-                tension: 0.4,
-                fill: true
-            }]
-        },
-        options: {
-            responsive: true,
-            plugins: {
-                legend: { display: false }
-            }
-        }
-    });
-
-    // Gráfico: Ventas por mes
-    const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-    new Chart(document.getElementById('chartVentasMes'), {
-        type: 'bar',
-        data: {
-            labels: meses,
-            datasets: [{
-                label: 'Ventas ($)',
-                data: Object.keys(ventasPorMes).sort((a, b) => a - b).map(mes => ventasPorMes[mes]),
-                backgroundColor: 'rgba(245, 87, 108, 0.8)'
-            }]
-        },
-        options: {
-            responsive: true,
-            plugins: {
-                legend: { display: false }
-            }
-        }
-    });
-
-    // Gráfico: Productos más vendidos
-    new Chart(document.getElementById('chartProductosVendidos'), {
-        type: 'bar',
-        data: {
-            labels: Object.keys(productosMasVendidos),
-            datasets: [{
-                label: 'Cantidad Vendida',
-                data: Object.values(productosMasVendidos),
-                backgroundColor: 'rgba(48, 207, 208, 0.8)'
-            }]
-        },
-        options: {
-            responsive: true,
-            indexAxis: 'y',
-            plugins: {
-                legend: { display: false }
-            }
-        }
-    });
-
-    // Gráfico: Métodos de pago
-    new Chart(document.getElementById('chartMetodosPago'), {
-        type: 'doughnut',
-        data: {
-            labels: Object.keys(metodosPago),
-            datasets: [{
-                data: Object.values(metodosPago),
-                backgroundColor: [
-                    'rgba(102, 126, 234, 0.8)',
-                    'rgba(245, 87, 108, 0.8)',
-                    'rgba(250, 112, 154, 0.8)'
-                ]
-            }]
-        },
-        options: {
-            responsive: true
-        }
-    });
-</script>
 </body>
 </html>

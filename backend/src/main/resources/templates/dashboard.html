@@ -76,15 +76,13 @@
                 <div class="barra"><strong>Accesos rápidos</strong></div>
                 <div class="card accesos">
                     <a class="acceso" th:href="@{/inventario/movimientos}"><span class="icono">⇄</span>
-                        <span>Registrar movimiento<small>Entradas, salidas y ajustes</small></span></a>
-                    <a class="acceso" th:href="@{/productos}"><span class="icono">+</span>
+                        <span>Registrar movimiento<small>Entradas, salidas con motivo y ajustes</small></span></a>
+                    <a class="acceso" th:href="@{/productos/nuevo}"><span class="icono">+</span>
                         <span>Nuevo producto<small>Agregar al catálogo</small></span></a>
                     <a class="acceso" th:href="@{/proveedores}"><span class="icono">⛟</span>
                         <span>Proveedores<small th:text="${totalProveedores} + ' registrados'">0 registrados</small></span></a>
-                    <a class="acceso" th:href="@{/ventas}"><span class="icono">↗</span>
-                        <span>Salida por venta<small>Descuenta stock al vender</small></span></a>
                     <a class="acceso" th:href="@{/reportes}"><span class="icono">▤</span>
-                        <span>Reportes<small>Ventas e inventario</small></span></a>
+                        <span>Reportes<small>Salidas por motivo y valor del inventario</small></span></a>
                 </div>
             </div>
         </div>

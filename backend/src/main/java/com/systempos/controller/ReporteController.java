@@ -1,81 +1,67 @@
 package com.systempos.controller;
 
-import com.systempos.model.Venta;
 import com.systempos.service.ReporteService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
 
 @Controller
 @RequestMapping("/reportes")
 public class ReporteController {
 
-    @Autowired
-    private ReporteService reporteService;
+    private static final int DIAS_POR_DEFECTO = 30;
 
-    /**
-     * Vista principal de reportes
-     */
+    private final ReporteService reporteService;
+
+    public ReporteController(ReporteService reporteService) {
+        this.reporteService = reporteService;
+    }
+
     @GetMapping
-    public String mostrarReportes(Model model) {
-        // Resumen general
-        Map<String, Object> resumen = reporteService.obtenerResumenGeneral();
-        model.addAttribute("resumen", resumen);
-
-        // Ventas del día
-        List<Venta> ventasHoy = reporteService.obtenerVentasHoy();
-        model.addAttribute("ventasHoy", ventasHoy);
-
-        // Ventas del mes
-        List<Venta> ventasMes = reporteService.obtenerVentasMesActual();
-        model.addAttribute("ventasMes", ventasMes);
-
-        // Productos más vendidos
-        Map<String, Integer> productosMasVendidos = reporteService.obtenerProductosMasVendidos(10);
-        model.addAttribute("productosMasVendidos", productosMasVendidos);
-
-        // Productos más rentables
-        Map<String, Double> productosMasRentables = reporteService.obtenerProductosMasRentables(10);
-        model.addAttribute("productosMasRentables", productosMasRentables);
-
-        // Ventas por día del mes
-        Map<Integer, Double> ventasPorDia = reporteService.obtenerVentasPorDiaMes();
-        model.addAttribute("ventasPorDia", ventasPorDia);
-
-        // Métodos de pago
-        Map<String, Long> metodosPago = reporteService.obtenerMetodosPagoMasUsados();
-        model.addAttribute("metodosPago", metodosPago);
-
-        // Ventas por mes del año
-        Map<Integer, Double> ventasPorMes = reporteService.obtenerVentasPorMesAnioActual();
-        model.addAttribute("ventasPorMes", ventasPorMes);
-
+    public String ver(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+                      Model model) {
+        LocalDate fin = finORHoy(hasta);
+        LocalDate inicio = inicioOPorDefecto(desde, fin);
+        try {
+            model.addAttribute("reporte", reporteService.generar(inicio, fin));
+            model.addAttribute("movimientos", reporteService.movimientosEnRango(inicio, fin));
+        } catch (RuntimeException e) {
+            model.addAttribute("error", e.getMessage());
+        }
+        model.addAttribute("desde", inicio);
+        model.addAttribute("hasta", fin);
         return "pages/reportes";
     }
 
-    /**
-     * Reporte por rango de fechas
-     */
-    @GetMapping("/rango")
-    public String reportePorRango(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaInicio,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaFin,
-            Model model) {
+    @GetMapping("/exportar")
+    public ResponseEntity<byte[]> exportar(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+                                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        LocalDate fin = finORHoy(hasta);
+        LocalDate inicio = inicioOPorDefecto(desde, fin);
+        // BOM UTF-8 para que Excel muestre bien las tildes
+        byte[] contenido = ("\uFEFF" + reporteService.exportarCsv(inicio, fin)).getBytes(StandardCharsets.UTF_8);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=movimientos_" + inicio + "_" + fin + ".csv")
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(contenido);
+    }
 
-        List<Venta> ventas = reporteService.obtenerVentasPorRango(fechaInicio, fechaFin);
-        double total = reporteService.obtenerTotalVentasPorRango(fechaInicio, fechaFin);
+    private static LocalDate finORHoy(LocalDate hasta) {
+        return hasta == null ? LocalDate.now() : hasta;
+    }
 
-        model.addAttribute("ventas", ventas);
-        model.addAttribute("total", total);
-        model.addAttribute("fechaInicio", fechaInicio);
-        model.addAttribute("fechaFin", fechaFin);
-
-        return "pages/reporte-rango";
+    private static LocalDate inicioOPorDefecto(LocalDate desde, LocalDate fin) {
+        return desde == null ? fin.minusDays(DIAS_POR_DEFECTO) : desde;
     }
 }

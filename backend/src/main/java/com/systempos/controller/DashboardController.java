@@ -1,6 +1,6 @@
 package com.systempos.controller;
 
-import com.systempos.service.DashboardService;
+import com.systempos.service.ProveedorService;
 import com.systempos.service.InventarioService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -15,11 +15,11 @@ public class DashboardController {
 
     private static final int MOVIMIENTOS_EN_INICIO = 6;
 
-    private final DashboardService dashboardService;
+    private final ProveedorService proveedorService;
     private final InventarioService inventarioService;
 
-    public DashboardController(DashboardService dashboardService, InventarioService inventarioService) {
-        this.dashboardService = dashboardService;
+    public DashboardController(ProveedorService proveedorService, InventarioService inventarioService) {
+        this.proveedorService = proveedorService;
         this.inventarioService = inventarioService;
     }
 
@@ -30,7 +30,7 @@ public class DashboardController {
         model.addAttribute("alertas", inventarioService.obtenerProductosStockBajo());
         model.addAttribute("movimientos", inventarioService.obtenerUltimosMovimientos().stream()
                 .limit(MOVIMIENTOS_EN_INICIO).toList());
-        model.addAttribute("totalProveedores", dashboardService.getTotalProveedores());
+        model.addAttribute("totalProveedores", proveedorService.contar());
         return "dashboard";
     }
 }

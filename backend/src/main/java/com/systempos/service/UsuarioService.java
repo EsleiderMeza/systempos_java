@@ -1,70 +1,98 @@
 package com.systempos.service;
 
+import com.systempos.exception.DatoInvalidoException;
+import com.systempos.exception.RecursoNoEncontradoException;
 import com.systempos.model.Usuario;
 import com.systempos.repository.UsuarioRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 
+/**
+ * Gestión de usuarios. La contraseña solo se cifra cuando se recibe en texto plano
+ * (al crear o al cambiarla), nunca al editar otros datos.
+ */
 @Service
 public class UsuarioService {
 
-    @Autowired
-    private UsuarioRepository usuarioRepository;
+    public static final Set<String> ROLES = Set.of("admin", "operador");
+    private static final int LONGITUD_MINIMA_CLAVE = 6;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    private final UsuarioRepository usuarioRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+        this.usuarioRepository = usuarioRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
 
     public List<Usuario> obtenerTodos() {
         return usuarioRepository.findAll();
     }
 
-    public Optional<Usuario> obtenerPorId(Long id) {
-        return usuarioRepository.findById(id);
+    public Usuario obtener(Long id) {
+        return usuarioRepository.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Usuario", id));
     }
 
-    public Usuario guardar(Usuario usuario) {
-        // Si es un usuario nuevo o se cambió la contraseña, encriptarla
-        if (usuario.getId() == null || !usuario.getClave().startsWith("$2a$")) {
-            usuario.setClave(passwordEncoder.encode(usuario.getClave()));
+    public Usuario crear(Usuario datos, String clave) {
+        if (usuarioRepository.findByUsuario(datos.getUsuario()).isPresent()) {
+            throw new DatoInvalidoException("El nombre de usuario ya existe");
         }
+        validarRol(datos.getRol());
+        Usuario nuevo = new Usuario();
+        copiarDatos(datos, nuevo);
+        nuevo.setClave(cifrar(clave));
+        nuevo.setEstado(1);
+        return usuarioRepository.save(nuevo);
+    }
+
+    public Usuario actualizar(Long id, Usuario datos, String nuevaClave) {
+        validarRol(datos.getRol());
+        Usuario existente = obtener(id);
+        usuarioRepository.findByUsuario(datos.getUsuario())
+                .filter(otro -> !otro.getId().equals(id))
+                .ifPresent(otro -> {
+                    throw new DatoInvalidoException("El nombre de usuario ya existe");
+                });
+        copiarDatos(datos, existente);
+        if (nuevaClave != null && !nuevaClave.isBlank()) {
+            existente.setClave(cifrar(nuevaClave));
+        }
+        return usuarioRepository.save(existente);
+    }
+
+    public Usuario cambiarEstado(Long id, boolean activo, String usuarioActual) {
+        Usuario usuario = obtener(id);
+        if (!activo && usuario.getUsuario().equals(usuarioActual)) {
+            throw new DatoInvalidoException("No puede desactivar su propio usuario");
+        }
+        usuario.setEstado(activo ? 1 : 0);
         return usuarioRepository.save(usuario);
     }
 
-    public void eliminar(Long id) {
-        usuarioRepository.deleteById(id);
+    private String cifrar(String clave) {
+        if (clave == null || clave.length() < LONGITUD_MINIMA_CLAVE) {
+            throw new DatoInvalidoException("La contraseña debe tener al menos " + LONGITUD_MINIMA_CLAVE + " caracteres");
+        }
+        return passwordEncoder.encode(clave);
     }
 
-    public Usuario cambiarEstado(Long id, Integer nuevoEstado) {
-        Usuario usuario = usuarioRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
-        usuario.setEstado(nuevoEstado);
-        return usuarioRepository.save(usuario);
+    private static void validarRol(String rol) {
+        if (rol == null || !ROLES.contains(rol.toLowerCase())) {
+            throw new DatoInvalidoException("Rol no válido: " + rol);
+        }
     }
 
-    public Usuario cambiarRol(Long id, String nuevoRol) {
-        Usuario usuario = usuarioRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
-        usuario.setRol(nuevoRol);
-        return usuarioRepository.save(usuario);
-    }
-
-    public boolean existeUsuario(String username) {
-        return usuarioRepository.findByUsuario(username).isPresent();
-    }
-
-    public long contarUsuariosActivos() {
-        return usuarioRepository.findAll().stream()
-                .filter(u -> u.getEstado() == 1)
-                .count();
-    }
-
-    public long contarUsuariosPorRol(String rol) {
-        return usuarioRepository.findAll().stream()
-                .filter(u -> u.getRol().equalsIgnoreCase(rol))
-                .count();
+    private static void copiarDatos(Usuario origen, Usuario destino) {
+        if (origen.getUsuario() == null || origen.getUsuario().isBlank()
+                || origen.getNombre() == null || origen.getNombre().isBlank()) {
+            throw new DatoInvalidoException("Nombre y usuario son obligatorios");
+        }
+        destino.setNombre(origen.getNombre().trim());
+        destino.setEmail(origen.getEmail());
+        destino.setUsuario(origen.getUsuario().trim());
+        destino.setRol(origen.getRol().toLowerCase());
     }
 }

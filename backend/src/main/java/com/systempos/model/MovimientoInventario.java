@@ -38,8 +38,17 @@ public class MovimientoInventario {
     @Column(name = "stock_resultante", nullable = false)
     private Integer stockResultante;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "motivo_categoria", length = 30)
+    private MotivoMovimiento categoria;
+
+    /** Detalle libre (observación) del movimiento. */
     @Column(length = 255)
     private String motivo;
+
+    /** Documento de soporte: número de factura, remisión, acta, etc. */
+    @Column(length = 60)
+    private String referencia;
 
     @Column(length = 50)
     private String usuario;

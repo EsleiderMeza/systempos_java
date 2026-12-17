@@ -58,7 +58,7 @@ public class SecurityConfig {
                         .requestMatchers("/login").permitAll()
                         // /error debe ser público: si no, un 401/403 de la API se convierte en redirección al login
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers("/configuracion/**").hasRole("ADMIN") // Solo admins
+                        .requestMatchers("/usuarios/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
