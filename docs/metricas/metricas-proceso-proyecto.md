@@ -88,7 +88,7 @@ Indicadores derivados:
 
 ### 2.4 Integración continua
 
-El pipeline `.gitlab-ci.yml` tiene etapas de compilación, pruebas, cobertura y métricas para backend, escritorio y móvil, y publica como artefactos el `.jar`, el `.apk` y los reportes JUnit. Indicador sugerido para el seguimiento: porcentaje de pipelines exitosos en GitLab (CI/CD → Pipelines).
+El pipeline `.gitlab-ci.yml` compila y prueba backend, escritorio y móvil en cada push, y publica como artefactos el `.jar`, el `.apk`, los reportes JUnit y la cobertura JaCoCo. Indicador sugerido para el seguimiento: porcentaje de pipelines exitosos en GitLab (CI/CD → Pipelines).
 
 ## 3. Relación con las normas
 
