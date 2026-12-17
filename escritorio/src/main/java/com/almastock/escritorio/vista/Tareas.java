@@ -35,12 +35,19 @@ final class Tareas {
     static void mostrarError(String mensaje) {
         Alert alerta = new Alert(Alert.AlertType.ERROR, mensaje);
         alerta.setHeaderText("No se pudo completar la operación");
+        aplicarEstilos(alerta.getDialogPane());
         alerta.showAndWait();
     }
 
     static void mostrarInfo(String mensaje) {
         Alert alerta = new Alert(Alert.AlertType.INFORMATION, mensaje);
         alerta.setHeaderText(null);
+        aplicarEstilos(alerta.getDialogPane());
         alerta.showAndWait();
+    }
+
+    static void aplicarEstilos(javafx.scene.control.DialogPane panel) {
+        panel.getStylesheets().add(
+                com.almastock.escritorio.AlmaStockApp.class.getResource("estilos.css").toExternalForm());
     }
 }

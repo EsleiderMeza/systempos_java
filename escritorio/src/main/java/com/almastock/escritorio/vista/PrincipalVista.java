@@ -5,63 +5,60 @@ import com.almastock.escritorio.modelo.Movimiento;
 import com.almastock.escritorio.modelo.Producto;
 import com.almastock.escritorio.modelo.ResumenInventario;
 import com.almastock.escritorio.modelo.TipoMovimiento;
-import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
+import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Function;
+
+import static com.almastock.escritorio.vista.Componentes.*;
 
 /**
- * Ventana principal: indicadores, inventario, movimientos y alertas.
+ * Ventana principal: menú lateral y tres páginas (inventario, movimientos, alertas).
  */
 public class PrincipalVista {
 
     private static final NumberFormat MONEDA = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-CO"));
-    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm",
+            Locale.forLanguageTag("es-CO"));
 
     private final ClienteApi api;
     private final BorderPane raiz = new BorderPane();
+    private final StackPane contenido = new StackPane();
 
-    private final Label totalProductos = indicador();
-    private final Label stockBajo = indicador();
-    private final Label sinStock = indicador();
-    private final Label valorCosto = indicador();
+    private final Label totalProductos = new Label("-");
+    private final Label stockBajo = new Label("-");
+    private final Label sinStock = new Label("-");
+    private final Label valorCosto = new Label("-");
 
     private final TextField buscar = new TextField();
     private final TableView<Producto> tablaProductos = new TableView<>();
     private final TableView<Movimiento> tablaMovimientos = new TableView<>();
     private final TableView<Producto> tablaAlertas = new TableView<>();
     private final Label tituloMovimientos = new Label("Últimos movimientos");
+    private final ComboBox<Producto> productoMovimiento = new ComboBox<>();
+
+    private final VBox paginaInventario;
+    private final VBox paginaMovimientos;
+    private final VBox paginaAlertas;
+    private final ToggleGroup menu = new ToggleGroup();
 
     public PrincipalVista(ClienteApi api, String usuario, Runnable alSalir) {
         this.api = api;
+        paginaInventario = crearPaginaInventario();
+        paginaMovimientos = crearPaginaMovimientos();
+        paginaAlertas = crearPaginaAlertas();
 
-        Label titulo = new Label("AlmaStock");
-        titulo.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
-        Button salir = new Button("Cerrar sesión");
-        salir.setOnAction(e -> alSalir.run());
-        Region espacio = new Region();
-        HBox.setHgrow(espacio, Priority.ALWAYS);
-        HBox barra = new HBox(12, titulo, espacio, new Label("Usuario: " + usuario), salir);
-        barra.setPadding(new Insets(10, 16, 10, 16));
-        barra.setStyle("-fx-background-color: #2c3e50;");
-        barra.getChildren().stream().filter(Label.class::isInstance)
-                .forEach(n -> n.setStyle(n.getStyle() + "-fx-text-fill: white;"));
-
-        TabPane pestanas = new TabPane(
-                new Tab("Inventario", crearPestanaInventario()),
-                new Tab("Movimientos", crearPestanaMovimientos()),
-                new Tab("Alertas de stock", crearPestanaAlertas()));
-        pestanas.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-
-        raiz.setTop(new VBox(barra, crearIndicadores()));
-        raiz.setCenter(pestanas);
+        raiz.setLeft(crearMenuLateral(usuario, alSalir));
+        raiz.setCenter(contenido);
+        mostrar(paginaInventario);
         recargarTodo();
     }
 
@@ -69,122 +66,185 @@ public class PrincipalVista {
         return raiz;
     }
 
-    // ---------- Construcción de la interfaz ----------
+    // ---------- Menú lateral ----------
 
-    private HBox crearIndicadores() {
-        HBox fila = new HBox(12,
-                tarjeta("Productos", totalProductos),
-                tarjeta("Stock bajo", stockBajo),
-                tarjeta("Agotados", sinStock),
-                tarjeta("Valor del inventario", valorCosto));
-        fila.setPadding(new Insets(12, 16, 0, 16));
-        return fila;
+    private VBox crearMenuLateral(String usuario, Runnable alSalir) {
+        Label nombre = new Label("AlmaStock");
+        nombre.getStyleClass().add("nombre-app");
+        HBox logo = new HBox(10, marca(), nombre);
+        logo.setAlignment(Pos.CENTER_LEFT);
+        logo.setPadding(new Insets(0, 6, 10, 6));
+
+        ToggleButton inventario = itemMenu("▦   Inventario", paginaInventario);
+        ToggleButton movimientos = itemMenu("⇄   Movimientos", paginaMovimientos);
+        ToggleButton alertas = itemMenu("△   Alertas de stock", paginaAlertas);
+        inventario.setSelected(true);
+
+        Label seccion = new Label("GESTIÓN");
+        seccion.getStyleClass().add("seccion-menu");
+
+        Region espacio = new Region();
+        VBox.setVgrow(espacio, Priority.ALWAYS);
+
+        Label letra = new Label(usuario.substring(0, 1).toUpperCase());
+        letra.getStyleClass().add("avatar-letra");
+        StackPane avatar = new StackPane(letra);
+        avatar.getStyleClass().add("avatar");
+        Label nombreUsuario = new Label(usuario);
+        nombreUsuario.setStyle("-fx-font-weight: bold;");
+        Hyperlink salir = new Hyperlink("Cerrar sesión");
+        salir.setOnAction(e -> alSalir.run());
+        salir.setPadding(Insets.EMPTY);
+        HBox perfil = new HBox(10, avatar, new VBox(0, nombreUsuario, salir));
+        perfil.setAlignment(Pos.CENTER_LEFT);
+        perfil.setPadding(new Insets(10, 6, 0, 6));
+
+        VBox lateral = new VBox(4, logo, seccion, inventario, movimientos, alertas, espacio, perfil);
+        lateral.getStyleClass().add("menu-lateral");
+        return lateral;
     }
 
-    private VBox crearPestanaInventario() {
-        buscar.setPromptText("Buscar por nombre o código");
+    private ToggleButton itemMenu(String texto, Node pagina) {
+        ToggleButton boton = new ToggleButton(texto);
+        boton.getStyleClass().add("item-menu");
+        boton.setToggleGroup(menu);
+        boton.setOnAction(e -> {
+            boton.setSelected(true);
+            mostrar(pagina);
+        });
+        return boton;
+    }
+
+    private void mostrar(Node pagina) {
+        contenido.getChildren().setAll(pagina);
+    }
+
+    // ---------- Páginas ----------
+
+    private VBox crearPaginaInventario() {
+        HBox indicadores = new HBox(14,
+                kpi("Productos", totalProductos, "punto-azul"),
+                kpi("Stock bajo", stockBajo, "punto-ambar"),
+                kpi("Agotados", sinStock, "punto-rojo"),
+                kpi("Valor del inventario", valorCosto, "punto-verde"));
+
+        buscar.setPromptText("Buscar por nombre o código…");
         buscar.setOnAction(e -> cargarProductos());
-        Button botonBuscar = new Button("Buscar");
-        botonBuscar.setOnAction(e -> cargarProductos());
+        HBox.setHgrow(buscar, Priority.ALWAYS);
         Button verKardex = new Button("Ver kardex");
         verKardex.setOnAction(e -> verKardexSeleccionado());
-        Button nuevo = new Button("Nuevo producto");
+        Button nuevo = new Button("+  Nuevo producto");
+        nuevo.getStyleClass().add("boton-primario");
         nuevo.setOnAction(e -> crearProducto());
-        HBox.setHgrow(buscar, Priority.ALWAYS);
+        HBox barra = new HBox(10, buscar, verKardex, nuevo);
+        barra.setAlignment(Pos.CENTER_LEFT);
 
-        configurarTablaProductos(tablaProductos);
+        configurarTablaProductos(tablaProductos, "No hay productos para mostrar");
+        tablaProductos.setRowFactory(t -> {
+            TableRow<Producto> fila = new TableRow<>();
+            fila.setOnMouseClicked(e -> {
+                if (e.getClickCount() == 2 && !fila.isEmpty()) verKardex(fila.getItem());
+            });
+            return fila;
+        });
         VBox.setVgrow(tablaProductos, Priority.ALWAYS);
-        return contenedor(new HBox(8, buscar, botonBuscar, verKardex, nuevo), tablaProductos);
+
+        return pagina(encabezado("Inventario", "Resumen y existencias de todos los productos"),
+                indicadores, barra, tablaProductos);
     }
 
-    private VBox crearPestanaMovimientos() {
-        ComboBox<Producto> producto = new ComboBox<>();
-        producto.setPromptText("Producto");
-        producto.setOnShowing(e -> producto.setItems(tablaProductos.getItems()));
+    private VBox crearPaginaMovimientos() {
+        productoMovimiento.setPromptText("Producto");
+        productoMovimiento.setPrefWidth(260);
         ComboBox<TipoMovimiento> tipo = new ComboBox<>(FXCollections.observableArrayList(TipoMovimiento.values()));
         tipo.getSelectionModel().selectFirst();
         Spinner<Integer> cantidad = new Spinner<>(0, 1_000_000, 1);
         cantidad.setEditable(true);
+        cantidad.setPrefWidth(110);
         TextField motivo = new TextField();
-        motivo.setPromptText("Motivo (compra, merma, devolución...)");
+        motivo.setPromptText("Compra, merma, devolución…");
         HBox.setHgrow(motivo, Priority.ALWAYS);
         Button guardar = new Button("Registrar");
-        guardar.setDefaultButton(true);
-        guardar.setOnAction(e -> {
-            if (producto.getValue() == null) {
-                Tareas.mostrarError("Seleccione un producto");
-                return;
-            }
-            Producto elegido = producto.getValue();
-            Tareas.ejecutar(() -> api.registrarMovimiento(elegido.getId(), tipo.getValue(),
-                            cantidad.getValue(), motivo.getText()),
-                    actualizado -> {
-                        motivo.clear();
-                        Tareas.mostrarInfo("Movimiento registrado. Stock actual de "
-                                + actualizado.getNombre() + ": " + actualizado.getStock());
-                        recargarTodo();
-                    });
-        });
-        Button verTodos = new Button("Ver últimos movimientos");
+        guardar.getStyleClass().add("boton-primario");
+        guardar.setOnAction(e -> registrarMovimiento(tipo.getValue(), cantidad.getValue(), motivo));
+
+        HBox formulario = new HBox(12,
+                campo("Producto", productoMovimiento), campo("Tipo", tipo),
+                campo("Cantidad", cantidad), campo("Motivo", motivo));
+        HBox.setHgrow(formulario.getChildren().get(3), Priority.ALWAYS);
+        HBox filaBoton = new HBox(guardar);
+        filaBoton.setAlignment(Pos.CENTER_RIGHT);
+        Label ayuda = new Label("En un AJUSTE la cantidad es el nuevo stock total, por ejemplo después de un conteo físico.");
+        ayuda.getStyleClass().add("subtitulo");
+        VBox tarjeta = new VBox(10, formulario, new HBox(ayuda), filaBoton);
+        tarjeta.getStyleClass().add("tarjeta");
+
+        tituloMovimientos.getStyleClass().add("etiqueta-campo");
+        Hyperlink verTodos = new Hyperlink("Ver todos");
         verTodos.setOnAction(e -> cargarMovimientos());
+        HBox cabeceraTabla = new HBox(8, tituloMovimientos, verTodos);
+        cabeceraTabla.setAlignment(Pos.CENTER_LEFT);
 
         configurarTablaMovimientos();
         VBox.setVgrow(tablaMovimientos, Priority.ALWAYS);
-        tituloMovimientos.setStyle("-fx-font-weight: bold;");
-        return contenedor(new HBox(8, producto, tipo, cantidad, motivo, guardar),
-                new Label("En un AJUSTE la cantidad es el nuevo stock total (conteo físico)."),
-                new HBox(8, tituloMovimientos, verTodos), tablaMovimientos);
+        return pagina(encabezado("Movimientos", "Entradas, salidas y ajustes con su historial (kardex)"),
+                tarjeta, cabeceraTabla, tablaMovimientos);
     }
 
-    private VBox crearPestanaAlertas() {
-        configurarTablaProductos(tablaAlertas);
+    private VBox crearPaginaAlertas() {
+        configurarTablaProductos(tablaAlertas, "Todo en orden: ningún producto está bajo el mínimo");
         VBox.setVgrow(tablaAlertas, Priority.ALWAYS);
-        return contenedor(new Label("Productos en o por debajo del stock mínimo"), tablaAlertas);
+        return pagina(encabezado("Alertas de stock", "Productos en o por debajo de su stock mínimo"), tablaAlertas);
     }
 
-    private void configurarTablaProductos(TableView<Producto> tabla) {
+    private static VBox pagina(Node... hijos) {
+        VBox v = new VBox(18, hijos);
+        v.getStyleClass().add("pagina");
+        return v;
+    }
+
+    // ---------- Tablas ----------
+
+    private void configurarTablaProductos(TableView<Producto> tabla, String vacio) {
         tabla.getColumns().setAll(List.of(
-                columna("Código", Producto::getCodigo),
-                columna("Nombre", Producto::getNombre),
-                columna("Stock", Producto::getStock),
-                columna("Stock mínimo", Producto::getStockMinimo),
-                columna("Precio compra", p -> moneda(p.getPrecioCompra())),
-                columna("Precio venta", p -> moneda(p.getPrecioVenta())),
-                columna("Estado", Producto::getEstado)));
+                columna("CÓDIGO", Producto::getCodigo),
+                columna("PRODUCTO", Producto::getNombre),
+                columna("STOCK", Producto::getStock),
+                columna("MÍNIMO", Producto::getStockMinimo),
+                columna("PRECIO COMPRA", (Producto p) -> moneda(p.getPrecioCompra())),
+                columna("PRECIO VENTA", (Producto p) -> moneda(p.getPrecioVenta())),
+                columnaPill("ESTADO", Producto::getEstado, Componentes::claseEstado)));
+        double[] anchos = {100, 230, 70, 70, 130, 130, 110};
+        for (int i = 0; i < anchos.length; i++) {
+            tabla.getColumns().get(i).setPrefWidth(anchos[i]);
+        }
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        tabla.setRowFactory(t -> new TableRow<>() {
-            @Override
-            protected void updateItem(Producto p, boolean vacio) {
-                super.updateItem(p, vacio);
-                setStyle(vacio || p == null || "OK".equals(p.getEstado()) ? "" : "-fx-background-color: #fff3e0;");
-            }
-        });
+        tabla.setPlaceholder(new Label(vacio));
     }
 
     private void configurarTablaMovimientos() {
         tablaMovimientos.getColumns().setAll(List.of(
-                columna("Fecha", (Movimiento m) -> m.fecha() == null ? "" : FECHA.format(m.fecha())),
-                columna("Producto", Movimiento::getNombreProducto),
-                columna("Tipo", Movimiento::tipo),
-                columna("Cantidad", Movimiento::cantidad),
-                columna("Stock anterior", Movimiento::stockAnterior),
-                columna("Stock resultante", Movimiento::stockResultante),
-                columna("Motivo", Movimiento::motivo),
-                columna("Usuario", Movimiento::usuario)));
+                columna("FECHA", (Movimiento m) -> m.fecha() == null ? "" : FECHA.format(m.fecha())),
+                columna("PRODUCTO", Movimiento::getNombreProducto),
+                columnaPill("TIPO", Movimiento::tipo, Componentes::claseMovimiento),
+                columna("CANTIDAD", Movimiento::cantidad),
+                columna("STOCK", (Movimiento m) -> m.stockAnterior() + "  →  " + m.stockResultante()),
+                columna("MOTIVO", Movimiento::motivo),
+                columna("USUARIO", Movimiento::usuario)));
+        tablaMovimientos.getColumns().get(0).setPrefWidth(150);
+        tablaMovimientos.getColumns().get(1).setPrefWidth(200);
+        tablaMovimientos.getColumns().get(5).setPrefWidth(200);
         tablaMovimientos.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        tablaMovimientos.setPlaceholder(new Label("Aún no hay movimientos registrados"));
     }
 
     // ---------- Acciones ----------
 
     private void recargarTodo() {
-        cargarResumen();
+        Tareas.ejecutar(api::obtenerResumen, this::mostrarResumen);
         cargarProductos();
         cargarMovimientos();
         Tareas.ejecutar(api::listarStockBajo, lista -> tablaAlertas.setItems(FXCollections.observableArrayList(lista)));
-    }
-
-    private void cargarResumen() {
-        Tareas.ejecutar(api::obtenerResumen, this::mostrarResumen);
     }
 
     private void mostrarResumen(ResumenInventario r) {
@@ -196,8 +256,12 @@ public class PrincipalVista {
 
     private void cargarProductos() {
         String texto = buscar.getText();
-        Tareas.ejecutar(() -> api.listarProductos(texto),
-                lista -> tablaProductos.setItems(FXCollections.observableArrayList(lista)));
+        Tareas.ejecutar(() -> api.listarProductos(texto), lista -> {
+            tablaProductos.setItems(FXCollections.observableArrayList(lista));
+            if (texto == null || texto.isBlank()) {
+                productoMovimiento.setItems(FXCollections.observableArrayList(lista));
+            }
+        });
     }
 
     private void cargarMovimientos() {
@@ -206,16 +270,37 @@ public class PrincipalVista {
                 lista -> tablaMovimientos.setItems(FXCollections.observableArrayList(lista)));
     }
 
+    private void registrarMovimiento(TipoMovimiento tipo, int cantidad, TextField motivo) {
+        Producto elegido = productoMovimiento.getValue();
+        if (elegido == null) {
+            Tareas.mostrarError("Seleccione un producto");
+            return;
+        }
+        Tareas.ejecutar(() -> api.registrarMovimiento(elegido.getId(), tipo, cantidad, motivo.getText()),
+                actualizado -> {
+                    motivo.clear();
+                    Tareas.mostrarInfo("Movimiento registrado. Stock actual de "
+                            + actualizado.getNombre() + ": " + actualizado.getStock());
+                    recargarTodo();
+                });
+    }
+
     private void verKardexSeleccionado() {
         Producto seleccionado = tablaProductos.getSelectionModel().getSelectedItem();
         if (seleccionado == null) {
             Tareas.mostrarError("Seleccione un producto de la tabla");
             return;
         }
-        Tareas.ejecutar(() -> api.obtenerKardex(seleccionado.getId()), lista -> {
-            tituloMovimientos.setText("Kardex de " + seleccionado.getNombre());
+        verKardex(seleccionado);
+    }
+
+    private void verKardex(Producto producto) {
+        Tareas.ejecutar(() -> api.obtenerKardex(producto.getId()), lista -> {
+            tituloMovimientos.setText("Kardex de " + producto.getNombre());
             tablaMovimientos.setItems(FXCollections.observableArrayList(lista));
-            ((TabPane) raiz.getCenter()).getSelectionModel().select(1);
+            productoMovimiento.getSelectionModel().select(producto);
+            menu.getToggles().get(1).setSelected(true);
+            mostrar(paginaMovimientos);
         });
     }
 
@@ -227,36 +312,7 @@ public class PrincipalVista {
                 }));
     }
 
-    // ---------- Utilidades de presentación ----------
-
-    private static <S, T> TableColumn<S, T> columna(String titulo, Function<S, T> valor) {
-        TableColumn<S, T> c = new TableColumn<>(titulo);
-        c.setCellValueFactory(celda -> new ReadOnlyObjectWrapper<>(valor.apply(celda.getValue())));
-        return c;
-    }
-
-    private static String moneda(java.math.BigDecimal valor) {
+    private static String moneda(BigDecimal valor) {
         return valor == null ? "" : MONEDA.format(valor);
-    }
-
-    private static Label indicador() {
-        Label l = new Label("-");
-        l.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
-        return l;
-    }
-
-    private static VBox tarjeta(String titulo, Label valor) {
-        VBox t = new VBox(4, new Label(titulo), valor);
-        t.setPadding(new Insets(10, 16, 10, 16));
-        t.setStyle("-fx-background-color: white; -fx-border-color: #dfe6e9; -fx-background-radius: 6; -fx-border-radius: 6;");
-        HBox.setHgrow(t, Priority.ALWAYS);
-        t.setMaxWidth(Double.MAX_VALUE);
-        return t;
-    }
-
-    private static VBox contenedor(javafx.scene.Node... hijos) {
-        VBox v = new VBox(10, hijos);
-        v.setPadding(new Insets(12, 16, 16, 16));
-        return v;
     }
 }

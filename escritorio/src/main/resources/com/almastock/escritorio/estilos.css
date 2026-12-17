@@ -1,0 +1,153 @@
+/* AlmaStock – estilo minimalista */
+.root {
+    -fx-font-family: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: #f6f7fb;
+    -acento: #4f46e5;
+    -acento-suave: #eef2ff;
+    -texto: #111827;
+    -texto-suave: #6b7280;
+    -borde: #e5e7eb;
+}
+
+/* ---------- Login ---------- */
+.login-fondo {
+    -fx-background-color: linear-gradient(to bottom right, #eef2ff, #f6f7fb 60%, #ecfeff);
+}
+.login-tarjeta {
+    -fx-background-color: white;
+    -fx-background-radius: 18;
+    -fx-padding: 36 36 28 36;
+    -fx-effect: dropshadow(gaussian, rgba(17, 24, 39, 0.10), 30, 0.2, 0, 8);
+}
+.marca {
+    -fx-background-color: -acento;
+    -fx-background-radius: 12;
+    -fx-min-width: 44; -fx-min-height: 44; -fx-max-width: 44; -fx-max-height: 44;
+    -fx-alignment: center;
+}
+.marca-letra { -fx-text-fill: white; -fx-font-size: 20px; -fx-font-weight: bold; }
+.titulo-login { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: -texto; }
+.subtitulo { -fx-text-fill: -texto-suave; }
+.etiqueta-campo { -fx-text-fill: #374151; -fx-font-size: 12px; -fx-font-weight: 600; }
+.error-texto { -fx-text-fill: #dc2626; }
+
+/* ---------- Campos y botones ---------- */
+.text-field, .password-field, .combo-box, .spinner {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: -borde;
+    -fx-border-radius: 10;
+    -fx-padding: 8 10 8 10;
+    -fx-pref-height: 38;
+}
+.combo-box, .spinner { -fx-padding: 0 4 0 4; }
+.spinner .text-field { -fx-border-color: transparent; -fx-padding: 0 4 0 4; -fx-pref-height: 30; }
+.text-field:focused, .password-field:focused, .combo-box:focused, .spinner:focused {
+    -fx-border-color: -acento;
+}
+.button {
+    -fx-background-color: white;
+    -fx-border-color: -borde;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 8 16 8 16;
+    -fx-text-fill: -texto;
+    -fx-cursor: hand;
+}
+.button:hover { -fx-background-color: #f9fafb; }
+.boton-primario {
+    -fx-background-color: -acento;
+    -fx-border-color: -acento;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+.boton-primario:hover { -fx-background-color: #4338ca; }
+
+/* ---------- Menú lateral ---------- */
+.menu-lateral {
+    -fx-background-color: white;
+    -fx-border-color: transparent -borde transparent transparent;
+    -fx-padding: 22 14 18 14;
+    -fx-pref-width: 220;
+}
+.nombre-app { -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: -texto; }
+.seccion-menu { -fx-text-fill: #9ca3af; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 14 10 4 10; }
+.item-menu {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-alignment: center-left;
+    -fx-pref-width: 192;
+    -fx-text-fill: #374151;
+    -fx-padding: 10 12 10 12;
+}
+.item-menu:hover { -fx-background-color: #f3f4f6; }
+.item-menu:selected {
+    -fx-background-color: -acento-suave;
+    -fx-text-fill: -acento;
+    -fx-font-weight: bold;
+}
+.avatar {
+    -fx-background-color: -acento-suave;
+    -fx-background-radius: 20;
+    -fx-min-width: 34; -fx-min-height: 34; -fx-max-width: 34; -fx-max-height: 34;
+    -fx-alignment: center;
+}
+.avatar-letra { -fx-text-fill: -acento; -fx-font-weight: bold; }
+
+/* ---------- Contenido ---------- */
+.pagina { -fx-padding: 26 30 26 30; }
+.titulo-pagina { -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -texto; }
+.tarjeta {
+    -fx-background-color: white;
+    -fx-background-radius: 14;
+    -fx-border-color: -borde;
+    -fx-border-radius: 14;
+    -fx-padding: 16 18 16 18;
+}
+.kpi-titulo { -fx-text-fill: -texto-suave; -fx-font-size: 12px; }
+.kpi-valor { -fx-text-fill: -texto; -fx-font-size: 26px; -fx-font-weight: bold; }
+.kpi-punto { -fx-background-radius: 6; -fx-min-width: 10; -fx-min-height: 10; -fx-max-width: 10; -fx-max-height: 10; }
+.punto-azul { -fx-background-color: #4f46e5; }
+.punto-ambar { -fx-background-color: #f59e0b; }
+.punto-rojo { -fx-background-color: #ef4444; }
+.punto-verde { -fx-background-color: #10b981; }
+
+/* ---------- Tablas ---------- */
+.table-view {
+    -fx-background-color: white;
+    -fx-background-radius: 14;
+    -fx-border-color: -borde;
+    -fx-border-radius: 14;
+    -fx-padding: 6;
+    -fx-table-cell-border-color: transparent;
+}
+.table-view .column-header-background { -fx-background-color: white; -fx-background-radius: 14 14 0 0; }
+.table-view .column-header {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent -borde transparent;
+    -fx-padding: 8 4 8 4;
+}
+.table-view .column-header .label { -fx-text-fill: -texto-suave; -fx-font-weight: bold; -fx-font-size: 11px; -fx-alignment: center-left; }
+.table-view .filler { -fx-background-color: white; -fx-border-color: transparent transparent -borde transparent; }
+.table-row-cell { -fx-background-color: white; -fx-border-color: transparent transparent #f3f4f6 transparent; -fx-cell-size: 42; }
+.table-row-cell:empty { -fx-border-color: transparent; }
+.table-row-cell:empty:hover { -fx-background-color: white; }
+.table-row-cell:hover { -fx-background-color: #fafafa; }
+.table-row-cell:selected { -fx-background-color: -acento-suave; }
+.table-row-cell:selected .table-cell { -fx-text-fill: -texto; }
+.table-cell { -fx-padding: 0 8 0 8; -fx-alignment: center-left; }
+.table-view .placeholder .label { -fx-text-fill: #9ca3af; }
+
+/* Etiquetas de estado */
+.pill { -fx-background-radius: 20; -fx-padding: 3 10 3 10; -fx-font-size: 11px; -fx-font-weight: bold; }
+.pill-ok { -fx-background-color: #ecfdf5; -fx-text-fill: #047857; }
+.pill-bajo { -fx-background-color: #fffbeb; -fx-text-fill: #b45309; }
+.pill-agotado { -fx-background-color: #fef2f2; -fx-text-fill: #b91c1c; }
+.pill-entrada { -fx-background-color: #ecfdf5; -fx-text-fill: #047857; }
+.pill-salida { -fx-background-color: #fef2f2; -fx-text-fill: #b91c1c; }
+.pill-ajuste { -fx-background-color: #eef2ff; -fx-text-fill: #4338ca; }
+
+.scroll-bar { -fx-background-color: transparent; }
+.scroll-bar .thumb { -fx-background-color: #d1d5db; -fx-background-radius: 6; }
+.dialog-pane { -fx-background-color: white; }

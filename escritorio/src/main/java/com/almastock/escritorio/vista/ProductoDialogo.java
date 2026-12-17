@@ -21,11 +21,13 @@ class ProductoDialogo {
     Optional<Producto> mostrar() {
         Dialog<Producto> dialogo = new Dialog<>();
         dialogo.setTitle("Nuevo producto");
+        dialogo.setHeaderText(null);
         dialogo.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        Tareas.aplicarEstilos(dialogo.getDialogPane());
 
         GridPane grilla = new GridPane();
-        grilla.setHgap(10);
-        grilla.setVgap(8);
+        grilla.setHgap(14);
+        grilla.setVgap(10);
         grilla.addRow(0, new Label("Código"), codigo);
         grilla.addRow(1, new Label("Nombre"), nombre);
         grilla.addRow(2, new Label("Precio compra"), precioCompra);
@@ -34,6 +36,8 @@ class ProductoDialogo {
         dialogo.getDialogPane().setContent(grilla);
 
         Button ok = (Button) dialogo.getDialogPane().lookupButton(ButtonType.OK);
+        ok.setText("Guardar");
+        ok.getStyleClass().add("boton-primario");
         ok.addEventFilter(javafx.event.ActionEvent.ACTION, e -> {
             String error = validar();
             if (error != null) {

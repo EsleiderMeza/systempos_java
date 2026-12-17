@@ -7,7 +7,7 @@ import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 
 import java.util.function.BiConsumer;
 
@@ -18,7 +18,7 @@ public class LoginVista {
 
     private static final String SERVIDOR_POR_DEFECTO = "http://localhost:8081";
 
-    private final VBox raiz = new VBox(10);
+    private final StackPane raiz = new StackPane();
     private final TextField servidor = new TextField(SERVIDOR_POR_DEFECTO);
     private final TextField usuario = new TextField();
     private final PasswordField clave = new PasswordField();
@@ -26,26 +26,35 @@ public class LoginVista {
     private final Label estado = new Label();
 
     public LoginVista(BiConsumer<ClienteApi, String> alIngresar) {
-        Label titulo = new Label("AlmaStock");
-        titulo.setStyle("-fx-font-size: 26px; -fx-font-weight: bold;");
-        Label subtitulo = new Label("Sistema de inventario para almacenes");
+        Label titulo = new Label("Bienvenido");
+        titulo.getStyleClass().add("titulo-login");
+        Label subtitulo = new Label("Ingresa a AlmaStock, el inventario de tu almacén");
+        subtitulo.getStyleClass().add("subtitulo");
+        subtitulo.setWrapText(true);
 
-        usuario.setPromptText("Usuario");
-        clave.setPromptText("Contraseña");
+        usuario.setPromptText("demo");
+        clave.setPromptText("••••••");
         ingresar.setDefaultButton(true);
         ingresar.setMaxWidth(Double.MAX_VALUE);
-        estado.setStyle("-fx-text-fill: #c62828;");
+        ingresar.getStyleClass().add("boton-primario");
+        estado.getStyleClass().add("error-texto");
         estado.setWrapText(true);
-
         ingresar.setOnAction(e -> ingresar(alIngresar));
 
-        raiz.setPadding(new Insets(30));
-        raiz.setAlignment(Pos.CENTER);
-        raiz.getChildren().addAll(titulo, subtitulo,
-                new Label("Servidor"), servidor,
-                new Label("Usuario"), usuario,
-                new Label("Contraseña"), clave,
-                ingresar, estado);
+        VBox tarjeta = new VBox(6,
+                Componentes.marca(), espacio(10), titulo, subtitulo, espacio(14),
+                Componentes.campo("Usuario", usuario),
+                Componentes.campo("Contraseña", clave),
+                Componentes.campo("Servidor", servidor),
+                espacio(8), ingresar, estado);
+        tarjeta.getStyleClass().add("login-tarjeta");
+        tarjeta.setMaxWidth(380);
+        tarjeta.setMaxHeight(Region.USE_PREF_SIZE);
+
+        raiz.getStyleClass().add("login-fondo");
+        raiz.setPadding(new Insets(24));
+        raiz.getChildren().add(tarjeta);
+        StackPane.setAlignment(tarjeta, Pos.CENTER);
     }
 
     private void ingresar(BiConsumer<ClienteApi, String> alIngresar) {
@@ -54,7 +63,8 @@ public class LoginVista {
             return;
         }
         ingresar.setDisable(true);
-        estado.setText("Conectando...");
+        ingresar.setText("Conectando...");
+        estado.setText("");
         ClienteApi api = new ClienteApi(servidor.getText().trim(), new TransporteHttp());
         String nombre = usuario.getText().trim();
         String contrasena = clave.getText();
@@ -67,6 +77,7 @@ public class LoginVista {
                 Platform.runLater(() -> {
                     estado.setText(ex.getMessage());
                     ingresar.setDisable(false);
+                    ingresar.setText("Ingresar");
                 });
             }
         }, "almastock-login");
@@ -74,7 +85,13 @@ public class LoginVista {
         hilo.start();
     }
 
-    public VBox getRaiz() {
+    private static Region espacio(double alto) {
+        Region r = new Region();
+        r.setMinHeight(alto);
+        return r;
+    }
+
+    public StackPane getRaiz() {
         return raiz;
     }
 }

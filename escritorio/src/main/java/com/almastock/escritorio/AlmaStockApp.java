@@ -24,13 +24,18 @@ public class AlmaStockApp extends Application {
 
     private void mostrarLogin() {
         LoginVista login = new LoginVista(this::mostrarPrincipal);
-        ventana.setScene(new Scene(login.getRaiz(), 420, 360));
+        ventana.setScene(conEstilos(new Scene(login.getRaiz(), 960, 640)));
     }
 
     private void mostrarPrincipal(ClienteApi api, String usuario) {
         PrincipalVista principal = new PrincipalVista(api, usuario, this::mostrarLogin);
-        ventana.setScene(new Scene(principal.getRaiz(), 1100, 680));
+        ventana.setScene(conEstilos(new Scene(principal.getRaiz(), 1200, 760)));
         ventana.centerOnScreen();
+    }
+
+    private static Scene conEstilos(Scene escena) {
+        escena.getStylesheets().add(AlmaStockApp.class.getResource("estilos.css").toExternalForm());
+        return escena;
     }
 
     public static void main(String[] args) {
