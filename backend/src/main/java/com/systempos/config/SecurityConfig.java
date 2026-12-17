@@ -56,6 +56,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/static/js/**", "/images/**").permitAll()
                         .requestMatchers("/login").permitAll()
+                        // /error debe ser público: si no, un 401/403 de la API se convierte en redirección al login
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers("/configuracion/**").hasRole("ADMIN") // Solo admins
                         .anyRequest().authenticated()
                 )
