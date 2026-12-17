@@ -59,8 +59,50 @@ class ApiCliente(
     suspend fun obtenerKardex(productoId: Long): List<Movimiento> =
         json.decodeFromString(get("api/v1/inventario/movimientos/producto/$productoId"))
 
+    suspend fun listarSinStock(): List<Producto> =
+        json.decodeFromString(get("api/v1/inventario/sin-stock"))
+
+    suspend fun listarMovimientos(): List<Movimiento> =
+        json.decodeFromString(get("api/v1/inventario/movimientos"))
+
+    suspend fun listarMotivos(): List<Motivo> =
+        json.decodeFromString(get("api/v1/inventario/motivos"))
+
     suspend fun registrarMovimiento(solicitud: SolicitudMovimiento): Producto =
-        json.decodeFromString(post("api/v1/inventario/movimientos", json.encodeToString(solicitud)))
+        json.decodeFromString(enviar("POST", "api/v1/inventario/movimientos", json.encodeToString(solicitud)))
+
+    /** Crea el producto si [id] es nulo; si no, actualiza sus datos (nunca el stock). */
+    suspend fun guardarProducto(id: Long?, datos: DatosProducto): Producto {
+        val cuerpo = json.encodeToString(datos)
+        val respuesta = if (id == null) enviar("POST", "api/v1/productos", cuerpo)
+        else enviar("PUT", "api/v1/productos/$id", cuerpo)
+        return json.decodeFromString(respuesta)
+    }
+
+    suspend fun cambiarEstadoProducto(id: Long, activo: Boolean): Producto =
+        json.decodeFromString(enviar("PUT", "api/v1/productos/$id/estado", null, mapOf("activo" to "$activo")))
+
+    suspend fun listarProveedores(): List<Proveedor> =
+        json.decodeFromString(get("api/v1/proveedores"))
+
+    suspend fun guardarProveedor(proveedor: Proveedor): Proveedor {
+        val cuerpo = json.encodeToString(proveedor)
+        val respuesta = proveedor.id?.let { enviar("PUT", "api/v1/proveedores/$it", cuerpo) }
+            ?: enviar("POST", "api/v1/proveedores", cuerpo)
+        return json.decodeFromString(respuesta)
+    }
+
+    suspend fun eliminarProveedor(id: Long) {
+        enviar("DELETE", "api/v1/proveedores/$id", null)
+    }
+
+    /** Fechas en formato AAAA-MM-DD. */
+    suspend fun obtenerReporte(desde: String, hasta: String): ReporteInventario =
+        json.decodeFromString(get("api/v1/reportes/resumen", mapOf("desde" to desde, "hasta" to hasta)))
+
+    /** Movimientos del periodo en CSV (separado por punto y coma). */
+    suspend fun exportarReporteCsv(desde: String, hasta: String): String =
+        get("api/v1/reportes/exportar", mapOf("desde" to desde, "hasta" to hasta)).removePrefix("\uFEFF")
 
     private suspend fun get(ruta: String, consulta: Map<String, String> = emptyMap()): String {
         val url = base.newBuilder().addPathSegments(ruta).apply {
@@ -69,9 +111,17 @@ class ApiCliente(
         return ejecutar(Request.Builder().url(url).get())
     }
 
-    private suspend fun post(ruta: String, cuerpo: String): String {
-        val url = base.newBuilder().addPathSegments(ruta).build()
-        return ejecutar(Request.Builder().url(url).post(cuerpo.toRequestBody(tipoJson)))
+    private suspend fun enviar(
+        metodo: String,
+        ruta: String,
+        cuerpo: String?,
+        consulta: Map<String, String> = emptyMap(),
+    ): String {
+        val url = base.newBuilder().addPathSegments(ruta).apply {
+            consulta.forEach { (k, v) -> addQueryParameter(k, v) }
+        }.build()
+        val body = (cuerpo ?: "").toRequestBody(tipoJson)
+        return ejecutar(Request.Builder().url(url).method(metodo, if (metodo == "DELETE" && cuerpo == null) null else body))
     }
 
     private suspend fun ejecutar(peticion: Request.Builder): String = withContext(Dispatchers.IO) {

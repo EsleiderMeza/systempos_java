@@ -1,39 +1,24 @@
 package com.almastock.movil.ui
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.almastock.movil.datos.EstadoStock
-import com.almastock.movil.datos.Movimiento
-import com.almastock.movil.datos.Producto
-import com.almastock.movil.datos.ResumenInventario
 import com.almastock.movil.datos.TipoMovimiento
-import java.text.NumberFormat
-import java.util.Locale
-
-private val MONEDA: NumberFormat = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-CO")).apply {
-    maximumFractionDigits = 0
-}
 
 /** Dirección del PC visto desde el emulador de Android. En un celular real use la IP del PC. */
 private const val SERVIDOR_POR_DEFECTO = "http://10.0.2.2:8081"
@@ -42,7 +27,7 @@ private const val SERVIDOR_POR_DEFECTO = "http://10.0.2.2:8081"
 fun AppAlmaStock(vm: InventarioViewModel = viewModel()) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     val avisos = remember { SnackbarHostState() }
-    var pestana by remember { mutableIntStateOf(0) }
+    val contexto = LocalContext.current
 
     LaunchedEffect(estado.error, estado.mensaje) {
         val texto = estado.error ?: estado.mensaje
@@ -51,30 +36,72 @@ fun AppAlmaStock(vm: InventarioViewModel = viewModel()) {
             vm.limpiarAvisos()
         }
     }
+    LaunchedEffect(estado.csvParaCompartir) {
+        estado.csvParaCompartir?.let { csv ->
+            val envio = Intent(Intent.ACTION_SEND).apply {
+                type = "text/csv"
+                putExtra(Intent.EXTRA_SUBJECT, "Movimientos AlmaStock")
+                putExtra(Intent.EXTRA_TEXT, csv)
+            }
+            contexto.startActivity(Intent.createChooser(envio, "Compartir reporte CSV"))
+            vm.csvCompartido()
+        }
+    }
 
-    val enLista = estado.usuario != null && estado.productoSeleccionado == null
+    val conSesion = estado.usuario != null
+    val enLista = conSesion && estado.productoSeleccionado == null && estado.formulario == null
     Scaffold(
         containerColor = Colores.Fondo,
         snackbarHost = { SnackbarHost(avisos) },
-        bottomBar = {
-            if (enLista) BarraInferior(pestana, estado.alertas.size) { pestana = it }
-        },
+        bottomBar = { if (enLista) BarraInferior(estado.seccion, estado.alertas.size, vm::irA) },
     ) { relleno ->
         Box(Modifier.padding(relleno).fillMaxSize()) {
+            val formulario = estado.formulario
             when {
-                estado.usuario == null -> PantallaLogin(estado.cargando, vm::iniciarSesion)
+                !conSesion -> PantallaLogin(estado.cargando, vm::iniciarSesion)
+                formulario is Formulario.ProductoForm -> {
+                    BackHandler { vm.abrirFormulario(null) }
+                    PantallaProductoForm(formulario.producto, estado, vm)
+                }
+                formulario is Formulario.ProveedorForm -> {
+                    BackHandler { vm.abrirFormulario(null) }
+                    PantallaProveedorForm(formulario.proveedor, estado, vm)
+                }
                 estado.productoSeleccionado != null -> {
                     BackHandler { vm.seleccionar(null) }
                     PantallaProducto(estado, vm)
                 }
-                pestana == 0 -> PantallaInventario(estado, vm)
-                else -> PantallaAlertas(estado, vm)
+                else -> {
+                    if (estado.seccion in listOf(Seccion.PROVEEDORES, Seccion.REPORTES)) {
+                        BackHandler { vm.irA(Seccion.MAS) }
+                    }
+                    when (estado.seccion) {
+                        Seccion.INICIO -> PantallaInicio(estado, vm)
+                        Seccion.INVENTARIO -> PantallaInventario(estado, vm)
+                        Seccion.MOVIMIENTOS -> PantallaMovimientos(estado, vm)
+                        Seccion.ALERTAS -> PantallaAlertas(estado, vm)
+                        Seccion.MAS -> PantallaMas(estado, vm)
+                        Seccion.PROVEEDORES -> PantallaProveedores(estado, vm)
+                        Seccion.REPORTES -> PantallaReportes(estado, vm)
+                    }
+                }
             }
             if (estado.cargando) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter), color = Colores.Acento)
             }
         }
     }
+}
+
+/** Lista con el mismo margen y separación en todas las pantallas. */
+@Composable
+internal fun Lista(contenido: LazyListScope.() -> Unit) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        content = contenido,
+    )
 }
 
 // ---------------- Login ----------------
@@ -91,7 +118,7 @@ private fun PantallaLogin(cargando: Boolean, alIngresar: (String, String, String
                 Marca(46.dp)
                 Spacer(Modifier.height(16.dp))
                 Text("Bienvenido", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Colores.Texto)
-                Text("Ingresa a AlmaStock, el inventario de tu almacén", color = Colores.TextoSuave)
+                Text("Ingresa a AlmaStock, el inventario de tu bodega", color = Colores.TextoSuave)
                 Spacer(Modifier.height(18.dp))
                 Campo("Usuario", usuario, { usuario = it }, marcador = "demo")
                 Campo("Contraseña", clave, { clave = it }, marcador = "••••••", esClave = true)
@@ -103,269 +130,168 @@ private fun PantallaLogin(cargando: Boolean, alIngresar: (String, String, String
     }
 }
 
+// ---------------- Inicio ----------------
+
+@Composable
+private fun PantallaInicio(estado: EstadoUi, vm: InventarioViewModel) = Lista {
+    item {
+        Encabezado("Hola, ${estado.usuario}", "Así está tu inventario hoy") {
+            TextButton(onClick = vm::recargar) { Text("Actualizar") }
+            TextButton(onClick = vm::cerrarSesion) { Text("Salir", color = Colores.TextoSuave) }
+        }
+    }
+    estado.resumen?.let { item { Indicadores(it) } }
+    item { TituloSeccion("Necesitan reposición") }
+    if (estado.alertas.isEmpty()) item { Vacio("Todo en orden") }
+    items(estado.alertas.take(5), key = { "a${it.id}" }) { FilaProducto(it) { vm.seleccionar(it) } }
+    item { TituloSeccion("Últimos movimientos") }
+    if (estado.movimientos.isEmpty()) item { Vacio("Aún no hay movimientos") }
+    items(estado.movimientos.take(6), key = { "m${it.id}" }) { m ->
+        FilaMovimiento(m, mostrarProducto = true) { m.producto?.let(vm::seleccionar) }
+    }
+}
+
 // ---------------- Inventario ----------------
 
 @Composable
 private fun PantallaInventario(estado: EstadoUi, vm: InventarioViewModel) {
     var busqueda by remember { mutableStateOf("") }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item { Encabezado("Inventario", "Hola, ${estado.usuario}", vm) }
+    val filtrados = remember(estado.productos, busqueda) {
+        val t = busqueda.trim().lowercase()
+        estado.productos.filter {
+            t.isEmpty() || "${it.nombre} ${it.codigo} ${it.proveedor?.nombre.orEmpty()}".lowercase().contains(t)
+        }
+    }
+    Lista {
+        item {
+            Encabezado("Inventario", "Catálogo y existencias en bodega") {
+                TextButton(onClick = vm::recargar) { Text("Actualizar") }
+            }
+        }
         estado.resumen?.let { item { Indicadores(it) } }
         item {
             OutlinedTextField(
-                value = busqueda, onValueChange = { busqueda = it; vm.buscar(it) },
-                placeholder = { Text("Buscar por nombre o código…") },
+                value = busqueda, onValueChange = { busqueda = it },
+                placeholder = { Text("Buscar por nombre, código o proveedor…") },
                 singleLine = true, shape = RoundedCornerShape(12.dp),
-                colors = coloresCampo(),
-                modifier = Modifier.fillMaxWidth(),
+                colors = coloresCampo(), modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (estado.productos.isEmpty()) item { Vacio("No hay productos para mostrar") }
-        items(estado.productos, key = { it.id }) { FilaProducto(it) { vm.seleccionar(it) } }
-    }
-}
-
-@Composable
-private fun PantallaAlertas(estado: EstadoUi, vm: InventarioViewModel) {
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item { Encabezado("Alertas de stock", "Productos que necesitan reposición", vm) }
-        if (estado.alertas.isEmpty()) item { Vacio("Todo en orden: ningún producto bajo el mínimo") }
-        items(estado.alertas, key = { it.id }) { FilaProducto(it) { vm.seleccionar(it) } }
-    }
-}
-
-@Composable
-private fun Encabezado(titulo: String, subtitulo: String, vm: InventarioViewModel) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(titulo, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Colores.Texto)
-            Text(subtitulo, color = Colores.TextoSuave)
-        }
-        TextButton(onClick = vm::recargar) { Text("Actualizar") }
-        TextButton(onClick = vm::cerrarSesion) { Text("Salir", color = Colores.TextoSuave) }
-    }
-}
-
-@Composable
-private fun Indicadores(r: ResumenInventario) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Kpi("Productos", r.totalProductos.toString(), Colores.PuntoAzul, Modifier.weight(1f))
-            Kpi("Stock bajo", r.productosStockBajo.toString(), Colores.PuntoAmbar, Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Kpi("Agotados", r.productosSinStock.toString(), Colores.PuntoRojo, Modifier.weight(1f))
-            Kpi("Valor", MONEDA.format(r.valorCosto), Colores.PuntoVerde, Modifier.weight(1f))
+        item { BotonPrimario("+ Nuevo producto") { vm.abrirFormulario(Formulario.ProductoForm(null)) } }
+        if (filtrados.isEmpty()) item { Vacio("No hay productos para mostrar") }
+        items(filtrados, key = { it.id }) { FilaProducto(it) { vm.seleccionar(it) } }
+        item {
+            Text("El stock solo cambia con movimientos. Toca un producto para registrar uno o ver su kardex.",
+                color = Colores.TextoSuave, fontSize = 12.sp)
         }
     }
 }
 
+// ---------------- Movimientos ----------------
+
 @Composable
-private fun Kpi(titulo: String, valor: String, punto: Color, modifier: Modifier) {
-    Tarjeta(modifier) {
-        Column(Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(punto))
-                Spacer(Modifier.width(8.dp))
-                Text(titulo, color = Colores.TextoSuave, fontSize = 12.sp)
+private fun PantallaMovimientos(estado: EstadoUi, vm: InventarioViewModel) = Lista {
+    item { Encabezado("Movimientos", "Todo lo que entra y sale de la bodega, con su motivo") }
+    item {
+        Tarjeta(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Registrar movimiento", fontWeight = FontWeight.Bold, color = Colores.Texto)
+                Text("Elige el producto en Inventario o en esta lista; ahí indicas el tipo, el motivo y la referencia.",
+                    color = Colores.TextoSuave, fontSize = 13.sp)
+                Spacer(Modifier.height(10.dp))
+                BotonPrimario("Elegir producto") { vm.irA(Seccion.INVENTARIO) }
             }
-            Spacer(Modifier.height(4.dp))
-            Text(valor, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Colores.Texto, maxLines = 1)
         }
+    }
+    item { TituloSeccion("Últimos movimientos") }
+    if (estado.movimientos.isEmpty()) item { Vacio("Aún no hay movimientos registrados") }
+    items(estado.movimientos, key = { it.id }) { m ->
+        FilaMovimiento(m, mostrarProducto = true) { m.producto?.let(vm::seleccionar) }
     }
 }
 
+// ---------------- Alertas ----------------
+
 @Composable
-private fun FilaProducto(p: Producto, alTocar: () -> Unit) {
+private fun PantallaAlertas(estado: EstadoUi, vm: InventarioViewModel) = Lista {
+    item { Encabezado("Alertas", "Productos activos que necesitan reposición") }
+    item {
+        Segmentado(listOf(false, true), estado.soloAgotados,
+            { if (it) "Solo agotados" else "Stock bajo o agotado" }, vm::filtrarAlertas)
+    }
+    if (estado.alertas.isEmpty()) item { Vacio("Todo en orden: ningún producto en esta lista") }
+    items(estado.alertas, key = { it.id }) { p ->
+        FilaProducto(p) { vm.seleccionar(p) }
+    }
+}
+
+// ---------------- Más ----------------
+
+@Composable
+private fun PantallaMas(estado: EstadoUi, vm: InventarioViewModel) = Lista {
+    item { Encabezado("Más", "Proveedores y reportes") }
+    item {
+        OpcionMenu("◫", "Proveedores", "${estado.proveedores.size} registrados") { vm.irA(Seccion.PROVEEDORES) }
+    }
+    item {
+        OpcionMenu("▤", "Reportes", "Salidas por motivo, más movidos y valor por proveedor") { vm.irA(Seccion.REPORTES) }
+    }
+    item {
+        Text("Los usuarios se administran desde el sitio web (solo administradores).",
+            color = Colores.TextoSuave, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+    }
+    item { BotonSecundario("Cerrar sesión", modifier = Modifier.fillMaxWidth(), alPulsar = vm::cerrarSesion) }
+}
+
+@Composable
+private fun OpcionMenu(icono: String, titulo: String, detalle: String, alTocar: () -> Unit) {
     Tarjeta(Modifier.fillMaxWidth().clickable(onClick = alTocar)) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = RoundedCornerShape(10.dp), color = Colores.AcentoSuave, modifier = Modifier.size(38.dp)) {
+                Box(contentAlignment = Alignment.Center) { Text(icono, color = Colores.Acento, fontSize = 18.sp) }
+            }
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(p.nombre, fontWeight = FontWeight.SemiBold, color = Colores.Texto)
-                Text("${p.codigo} · mínimo ${p.stockMinimo ?: "-"}", color = Colores.TextoSuave, fontSize = 12.sp)
+                Text(titulo, fontWeight = FontWeight.SemiBold, color = Colores.Texto)
+                Text(detalle, color = Colores.TextoSuave, fontSize = 12.sp)
             }
-            Column(horizontalAlignment = Alignment.End) {
-                Text("${p.stock ?: 0}", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Colores.Texto)
-                EtiquetaEstado(p.estado)
-            }
+            Text("›", color = Colores.TextoSuave, fontSize = 22.sp)
         }
     }
 }
 
-@Composable
-private fun EtiquetaEstado(estado: EstadoStock) = when (estado) {
-    EstadoStock.OK -> Pill("OK", Colores.VerdeSuave, Colores.Verde)
-    EstadoStock.STOCK_BAJO -> Pill("Stock bajo", Colores.AmbarSuave, Colores.Ambar)
-    EstadoStock.AGOTADO -> Pill("Agotado", Colores.RojoSuave, Colores.Rojo)
-}
-
-// ---------------- Detalle del producto ----------------
+// ---------------- Barra inferior ----------------
 
 @Composable
-private fun PantallaProducto(estado: EstadoUi, vm: InventarioViewModel) {
-    val producto = estado.productoSeleccionado ?: return
-    var tipo by remember { mutableStateOf(TipoMovimiento.ENTRADA) }
-    var cantidad by remember { mutableStateOf("") }
-    var motivo by remember { mutableStateOf("") }
-
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item {
-            TextButton(onClick = { vm.seleccionar(null) }, contentPadding = PaddingValues(0.dp)) { Text("← Volver") }
-            Text(producto.nombre, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Colores.Texto)
-            Text("Código ${producto.codigo}", color = Colores.TextoSuave)
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Kpi("Stock actual", "${producto.stock ?: 0}", Colores.PuntoAzul, Modifier.weight(1f))
-                Kpi("Mínimo", "${producto.stockMinimo ?: "-"}", Colores.PuntoAmbar, Modifier.weight(1f))
-            }
-        }
-        item {
-            Tarjeta(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Registrar movimiento", fontWeight = FontWeight.Bold, color = Colores.Texto)
-                    Spacer(Modifier.height(10.dp))
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        TipoMovimiento.entries.forEachIndexed { i, t ->
-                            SegmentedButton(
-                                selected = tipo == t, onClick = { tipo = t },
-                                shape = SegmentedButtonDefaults.itemShape(i, TipoMovimiento.entries.size),
-                                colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = Colores.AcentoSuave, activeContentColor = Colores.Acento),
-                            ) { Text(t.name.lowercase().replaceFirstChar { it.uppercase() }, fontSize = 12.sp) }
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Campo(if (tipo == TipoMovimiento.AJUSTE) "Nuevo stock total" else "Cantidad", cantidad,
-                        { cantidad = it.filter(Char::isDigit) }, teclado = KeyboardType.Number)
-                    Campo("Motivo", motivo, { motivo = it }, marcador = "Compra, merma, devolución…")
-                    Spacer(Modifier.height(8.dp))
-                    BotonPrimario("Guardar", enabled = !estado.cargando && cantidad.isNotBlank()) {
-                        vm.registrarMovimiento(tipo, cantidad, motivo)
-                        cantidad = ""
-                        motivo = ""
-                    }
-                }
-            }
-        }
-        item { Text("Kardex", fontWeight = FontWeight.Bold, color = Colores.Texto, modifier = Modifier.padding(top = 6.dp)) }
-        if (estado.kardex.isEmpty()) item { Vacio("Sin movimientos registrados") }
-        items(estado.kardex, key = { it.id }) { FilaMovimiento(it) }
-    }
-}
-
-@Composable
-private fun FilaMovimiento(m: Movimiento) {
-    Tarjeta(Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                when (m.tipo) {
-                    TipoMovimiento.ENTRADA -> Pill("Entrada", Colores.VerdeSuave, Colores.Verde)
-                    TipoMovimiento.SALIDA -> Pill("Salida", Colores.RojoSuave, Colores.Rojo)
-                    TipoMovimiento.AJUSTE -> Pill("Ajuste", Colores.AcentoSuave, Colores.Acento)
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(listOfNotNull(m.fecha?.take(16)?.replace('T', ' '), m.usuario, m.motivo?.takeIf { it.isNotBlank() })
-                    .joinToString(" · "), color = Colores.TextoSuave, fontSize = 12.sp)
-            }
-            Text("${m.stockAnterior} → ${m.stockResultante}", fontWeight = FontWeight.SemiBold, color = Colores.Texto)
-        }
-    }
-}
-
-// ---------------- Piezas reutilizables ----------------
-
-@Composable
-private fun BarraInferior(seleccion: Int, alertas: Int, alCambiar: (Int) -> Unit) {
+private fun BarraInferior(seccion: Seccion, alertas: Int, alCambiar: (Seccion) -> Unit) {
+    val actual = if (seccion == Seccion.PROVEEDORES || seccion == Seccion.REPORTES) Seccion.MAS else seccion
     NavigationBar(containerColor = Colores.Superficie, tonalElevation = 0.dp) {
-        NavigationBarItem(selected = seleccion == 0, onClick = { alCambiar(0) },
-            icon = { Text("▦", fontSize = 18.sp) }, label = { Text("Inventario") },
-            colors = coloresNavegacion())
-        NavigationBarItem(selected = seleccion == 1, onClick = { alCambiar(1) },
-            icon = {
-                BadgedBox(badge = { if (alertas > 0) Badge { Text("$alertas") } }) { Text("△", fontSize = 18.sp) }
-            },
-            label = { Text("Alertas") }, colors = coloresNavegacion())
+        listOf(
+            Triple(Seccion.INICIO, "⌂", "Inicio"),
+            Triple(Seccion.INVENTARIO, "▦", "Inventario"),
+            Triple(Seccion.MOVIMIENTOS, "⇄", "Movim."),
+            Triple(Seccion.ALERTAS, "△", "Alertas"),
+            Triple(Seccion.MAS, "☰", "Más"),
+        ).forEach { (destino, icono, texto) ->
+            NavigationBarItem(
+                selected = actual == destino, onClick = { alCambiar(destino) },
+                icon = {
+                    if (destino == Seccion.ALERTAS) {
+                        BadgedBox(badge = { if (alertas > 0) Badge { Text("$alertas") } }) { Text(icono, fontSize = 18.sp) }
+                    } else {
+                        Text(icono, fontSize = 18.sp)
+                    }
+                },
+                label = { Text(texto, maxLines = 1, fontSize = 11.sp) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Colores.Acento, selectedTextColor = Colores.Acento,
+                    indicatorColor = Colores.AcentoSuave, unselectedIconColor = Colores.TextoSuave,
+                    unselectedTextColor = Colores.TextoSuave,
+                ),
+            )
+        }
     }
 }
 
-@Composable
-private fun coloresNavegacion() = NavigationBarItemDefaults.colors(
-    selectedIconColor = Colores.Acento, selectedTextColor = Colores.Acento,
-    indicatorColor = Colores.AcentoSuave, unselectedIconColor = Colores.TextoSuave,
-    unselectedTextColor = Colores.TextoSuave,
-)
-
-@Composable
-private fun Tarjeta(modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = Colores.Superficie,
-        border = BorderStroke(1.dp, Colores.Borde),
-    ) { contenido() }
-}
-
-@Composable
-private fun Marca(tamano: androidx.compose.ui.unit.Dp) {
-    Box(
-        Modifier.size(tamano).clip(RoundedCornerShape(12.dp)).background(Colores.Acento),
-        contentAlignment = Alignment.Center,
-    ) { Text("A", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp) }
-}
-
-@Composable
-private fun Campo(
-    etiqueta: String,
-    valor: String,
-    alCambiar: (String) -> Unit,
-    marcador: String = "",
-    esClave: Boolean = false,
-    teclado: KeyboardType = KeyboardType.Text,
-) {
-    Column(Modifier.padding(vertical = 5.dp)) {
-        Text(etiqueta, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF374151))
-        Spacer(Modifier.height(4.dp))
-        OutlinedTextField(
-            value = valor, onValueChange = alCambiar, singleLine = true,
-            placeholder = { if (marcador.isNotEmpty()) Text(marcador) },
-            visualTransformation = if (esClave) PasswordVisualTransformation()
-            else androidx.compose.ui.text.input.VisualTransformation.None,
-            keyboardOptions = KeyboardOptions(keyboardType = teclado),
-            shape = RoundedCornerShape(12.dp), colors = coloresCampo(),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun coloresCampo() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = Colores.Acento, unfocusedBorderColor = Colores.Borde,
-    focusedContainerColor = Colores.Superficie, unfocusedContainerColor = Colores.Superficie,
-)
-
-@Composable
-private fun BotonPrimario(texto: String, enabled: Boolean = true, alPulsar: () -> Unit) {
-    Button(
-        onClick = alPulsar, enabled = enabled,
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Colores.Acento),
-        modifier = Modifier.fillMaxWidth().height(48.dp),
-    ) { Text(texto, fontWeight = FontWeight.Bold) }
-}
-
-@Composable
-private fun Vacio(texto: String) {
-    Text(texto, color = Color(0xFF9CA3AF), modifier = Modifier.fillMaxWidth().padding(24.dp))
-}
+/** Texto legible del tipo de movimiento. */
+internal fun TipoMovimiento.texto() = name.lowercase().replaceFirstChar { it.uppercase() }
