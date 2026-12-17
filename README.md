@@ -34,6 +34,8 @@ docker compose up -d --build
 * API: http://localhost:8081/api/v1
 * MySQL: puerto `3307`, base `almastock_db`
 
+Usuario de demostración: **demo / demo123** (lo crea el perfil `demo`, junto con 5 productos de ejemplo).
+
 Para detenerlo: `docker compose down`.
 
 ### Sin Docker

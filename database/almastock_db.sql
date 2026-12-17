@@ -64,7 +64,7 @@ CREATE TABLE `clientes` (
 
 INSERT INTO `clientes` (`id`, `nombre`, `documento`, `telefono`, `direccion`, `email`, `creado_en`) VALUES
 (1, 'Juan Pérez', '12345678', '555-1234', 'Calle Falsa 123', 'juan@example.com', '2025-09-26 17:52:25'),
-(2, 'Esleider', '1148449316', '131231241241', '93b 34AA', 'alexa03454@gmail.com', '2025-09-26 17:55:07');
+(2, 'Cliente de prueba', '1000000000', '3000000000', 'Calle 1 # 2-3', 'cliente@almastock.local', '2025-09-26 17:55:07');
 
 -- --------------------------------------------------------
 
@@ -211,9 +211,9 @@ CREATE TABLE `usuarios` (
 --
 
 INSERT INTO `usuarios` (`id`, `nombre`, `email`, `usuario`, `clave`, `rol`, `estado`, `creado_en`) VALUES
-(2, 'Administrador del Sistema', 'admin@systempos.local', 'admin', '$2y$10$o1SQJM5MKP9t/lYTfa3edeIg3J0BzwWE/b3P1O2TSqJT1UR1cH6Wu', 'admin', 1, '2025-09-26 16:31:58'),
-(3, 'jesus', 'mexa454@gmail.com', 'derux', '$2y$10$VUUp3eZwg92ecD02EnH/U.wgGq/XCNcLCq.TGHnWDFLRVknEMp8sW', 'vendedor', 1, '2025-09-27 02:08:04'),
-(4, 'mexa', 'esleider@gmail.com', 'linux', '$2y$10$YRZlj5X46I.YNRIY2rWXUueJC.cb1ZbgsZC7ZtVTeGDZgpLpQ6IrG', 'vendedor', 1, '2025-09-27 02:15:12');
+(2, 'Administrador del Sistema', 'admin@almastock.local', 'admin', '$2y$10$o1SQJM5MKP9t/lYTfa3edeIg3J0BzwWE/b3P1O2TSqJT1UR1cH6Wu', 'admin', 1, '2025-09-26 16:31:58'),
+(3, 'jesus', 'vendedor1@almastock.local', 'derux', '$2y$10$VUUp3eZwg92ecD02EnH/U.wgGq/XCNcLCq.TGHnWDFLRVknEMp8sW', 'vendedor', 1, '2025-09-27 02:08:04'),
+(4, 'mexa', 'vendedor2@almastock.local', 'linux', '$2y$10$YRZlj5X46I.YNRIY2rWXUueJC.cb1ZbgsZC7ZtVTeGDZgpLpQ6IrG', 'vendedor', 1, '2025-09-27 02:15:12');
 
 -- --------------------------------------------------------
 
