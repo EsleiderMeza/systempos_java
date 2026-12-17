@@ -64,8 +64,8 @@ public class PrincipalVista {
         logo.setAlignment(Pos.CENTER_LEFT);
         logo.setPadding(new Insets(0, 6, 10, 6));
 
-        ToggleButton botonInicio = itemMenu("⌂   Inicio", inicio);
-        botonMovimientos = itemMenu("⇄   Movimientos", movimientos);
+        ToggleButton botonInicio = itemMenu("Inicio", Iconos.INICIO, inicio);
+        botonMovimientos = itemMenu("Movimientos", Iconos.MOVIMIENTOS, movimientos);
         botonInicio.setSelected(true);
 
         Region espacio = new Region();
@@ -86,12 +86,12 @@ public class PrincipalVista {
 
         VBox lateral = new VBox(4, logo, botonInicio,
                 seccion("INVENTARIO"),
-                itemMenu("▦   Inventario", inventario),
+                itemMenu("Inventario", Iconos.INVENTARIO, inventario),
                 botonMovimientos,
-                itemMenu("△   Alertas", alertas),
-                itemMenu("◫   Proveedores", proveedores),
+                itemMenu("Alertas", Iconos.ALERTAS, alertas),
+                itemMenu("Proveedores", Iconos.PROVEEDORES, proveedores),
                 seccion("ANÁLISIS"),
-                itemMenu("▤   Reportes", reportes),
+                itemMenu("Reportes", Iconos.REPORTES, reportes),
                 espacio, perfil);
         lateral.getStyleClass().add("menu-lateral");
         return lateral;
@@ -103,8 +103,9 @@ public class PrincipalVista {
         return l;
     }
 
-    private ToggleButton itemMenu(String texto, Pagina pagina) {
-        ToggleButton boton = new ToggleButton(texto);
+    private ToggleButton itemMenu(String texto, String icono, Pagina pagina) {
+        ToggleButton boton = new ToggleButton(texto, Iconos.crear(icono));
+        boton.setGraphicTextGap(12);
         boton.getStyleClass().add("item-menu");
         boton.setToggleGroup(menu);
         boton.setOnAction(e -> {

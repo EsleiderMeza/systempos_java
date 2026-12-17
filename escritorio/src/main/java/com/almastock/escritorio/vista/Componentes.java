@@ -169,10 +169,11 @@ final class Componentes {
                 columna("COSTO", (Producto p) -> Contexto.moneda(p.getPrecioCompra())),
                 columna("PRECIO VENTA", (Producto p) -> Contexto.moneda(p.getPrecioVenta())),
                 columnaPill("ESTADO", Producto::getEstado, Componentes::claseEstado)));
-        double[] anchos = {90, 200, 190, 65, 70, 100, 110, 110};
+        double[] anchos = {90, 200, 190, 65, 70, 100, 110, 120};
         for (int i = 0; i < anchos.length; i++) {
             tabla.getColumns().get(i).setPrefWidth(anchos[i]);
         }
+        tabla.getColumns().get(7).setMinWidth(115);
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabla.setPlaceholder(new Label(vacio));
     }
@@ -181,15 +182,18 @@ final class Componentes {
     static void configurarTablaMovimientos(TableView<Movimiento> tabla, boolean compacta) {
         if (compacta) {
             tabla.getColumns().setAll(List.of(
-                    columna("FECHA", (Movimiento m) -> m.fecha() == null ? "" : Contexto.FECHA.format(m.fecha())),
+                    columna("FECHA", (Movimiento m) -> m.fecha() == null ? "" : Contexto.FECHA_CORTA.format(m.fecha())),
                     columna("PRODUCTO", Movimiento::getNombreProducto),
                     columnaPill("TIPO", Movimiento::tipo, Componentes::claseMovimiento),
                     columna("MOTIVO", Movimiento::motivoEtiqueta),
                     columna("CANT.", Movimiento::cantidad)));
-            double[] anchos = {150, 180, 90, 120, 60};
+            double[] anchos = {125, 160, 100, 120, 55};
             for (int i = 0; i < anchos.length; i++) {
                 tabla.getColumns().get(i).setPrefWidth(anchos[i]);
             }
+            // Las etiquetas de tipo y la fecha nunca se recortan
+            tabla.getColumns().get(0).setMinWidth(122);
+            tabla.getColumns().get(2).setMinWidth(95);
         } else {
             tabla.getColumns().setAll(List.of(
                     columna("FECHA", (Movimiento m) -> m.fecha() == null ? "" : Contexto.FECHA.format(m.fecha())),
@@ -200,10 +204,12 @@ final class Componentes {
                     columna("STOCK", (Movimiento m) -> m.stockAnterior() + "  →  " + m.stockResultante()),
                     columna("REFERENCIA", (Movimiento m) -> m.referencia() == null ? "—" : m.referencia()),
                     columna("USUARIO", Movimiento::usuario)));
-            double[] anchos = {150, 170, 90, 190, 80, 90, 110, 90};
+            double[] anchos = {150, 170, 105, 190, 80, 90, 110, 90};
             for (int i = 0; i < anchos.length; i++) {
                 tabla.getColumns().get(i).setPrefWidth(anchos[i]);
             }
+            tabla.getColumns().get(0).setMinWidth(140);
+            tabla.getColumns().get(2).setMinWidth(105);
         }
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabla.setPlaceholder(new Label("Aún no hay movimientos registrados"));

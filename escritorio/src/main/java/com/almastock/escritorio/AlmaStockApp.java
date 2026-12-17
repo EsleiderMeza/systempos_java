@@ -17,6 +17,8 @@ public class AlmaStockApp extends Application {
     @Override
     public void start(Stage ventana) {
         this.ventana = ventana;
+        // Calendarios y formatos en español de Colombia, sin depender del idioma de Windows
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag("es-CO"));
         ventana.setTitle("AlmaStock - Escritorio");
         mostrarLogin();
         ventana.show();
@@ -31,6 +33,7 @@ public class AlmaStockApp extends Application {
         PrincipalVista principal = new PrincipalVista(api, usuario, this::mostrarLogin);
         ventana.setScene(conEstilos(new Scene(principal.getRaiz(), 1200, 760)));
         ventana.centerOnScreen();
+        ventana.setMaximized(true);
     }
 
     private static Scene conEstilos(Scene escena) {

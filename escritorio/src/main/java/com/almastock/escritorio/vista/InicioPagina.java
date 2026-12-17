@@ -45,10 +45,11 @@ class InicioPagina implements Pagina {
         alertas.getColumns().setAll(List.of(
                 columna("PRODUCTO", Producto::getNombre),
                 columna("STOCK", Producto::getStock),
-                columna("MÍNIMO", Producto::getStockMinimo),
                 columnaPill("ESTADO", Producto::getEstado, Componentes::claseEstado)));
-        double[] anchos = {140, 50, 60, 125};
+        double[] anchos = {170, 62, 115};
         for (int i = 0; i < anchos.length; i++) alertas.getColumns().get(i).setPrefWidth(anchos[i]);
+        alertas.getColumns().get(1).setMinWidth(62);
+        alertas.getColumns().get(2).setMinWidth(115);
         alertas.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         alertas.setPlaceholder(new Label("Todo en orden"));
         alertas.setRowFactory(t -> filaQueAbreKardex());
@@ -58,8 +59,8 @@ class InicioPagina implements Pagina {
         VBox.setVgrow(movimientos, Priority.ALWAYS);
         VBox.setVgrow(alertas, Priority.ALWAYS);
         HBox.setHgrow(izquierda, Priority.ALWAYS);
-        derecha.setPrefWidth(400);
-        derecha.setMinWidth(380);
+        derecha.setPrefWidth(360);
+        derecha.setMinWidth(340);
         HBox columnas = new HBox(18, izquierda, derecha);
         VBox.setVgrow(columnas, Priority.ALWAYS);
 

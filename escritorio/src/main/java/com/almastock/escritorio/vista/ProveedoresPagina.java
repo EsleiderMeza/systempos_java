@@ -29,7 +29,7 @@ class ProveedoresPagina implements Pagina {
     private final TextField email = new TextField();
     private final TextField direccion = new TextField();
     private final Label tituloFormulario = titulo("Nuevo proveedor");
-    private final Button guardar = primario("Agregar proveedor");
+    private final Button guardar = primario("Agregar");
     private final Button cancelar = new Button("Cancelar");
     private final TableView<Proveedor> tabla = new TableView<>();
     private final Map<Long, Long> productosPorProveedor = new HashMap<>();
@@ -51,8 +51,8 @@ class ProveedoresPagina implements Pagina {
         VBox formulario = tarjeta(tituloFormulario,
                 campo("Empresa", nombre), campo("NIT", documento), campo("Teléfono", telefono),
                 campo("Correo (opcional)", email), campo("Dirección", direccion), botones);
-        formulario.setPrefWidth(320);
-        formulario.setMinWidth(300);
+        formulario.setPrefWidth(300);
+        formulario.setMinWidth(280);
 
         tabla.getColumns().setAll(List.of(
                 columna("EMPRESA", Proveedor::getNombre),
@@ -60,8 +60,12 @@ class ProveedoresPagina implements Pagina {
                 columna("TELÉFONO", Proveedor::getTelefono),
                 columna("CORREO", Proveedor::getEmail),
                 columna("PRODUCTOS", (Proveedor p) -> productosPorProveedor.getOrDefault(p.getId(), 0L))));
-        double[] anchos = {230, 110, 110, 190, 90};
-        for (int i = 0; i < anchos.length; i++) tabla.getColumns().get(i).setPrefWidth(anchos[i]);
+        double[] anchos = {220, 120, 115, 190, 100};
+        double[] minimos = {150, 115, 110, 120, 95};
+        for (int i = 0; i < anchos.length; i++) {
+            tabla.getColumns().get(i).setPrefWidth(anchos[i]);
+            tabla.getColumns().get(i).setMinWidth(minimos[i]);
+        }
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabla.setPlaceholder(new Label("Aún no hay proveedores"));
         tabla.setRowFactory(t -> {
@@ -132,7 +136,7 @@ class ProveedoresPagina implements Pagina {
         editando = null;
         for (TextField campo : List.of(nombre, documento, telefono, email, direccion)) campo.clear();
         tituloFormulario.setText("Nuevo proveedor");
-        guardar.setText("Agregar proveedor");
+        guardar.setText("Agregar");
         cancelar.setVisible(false);
     }
 

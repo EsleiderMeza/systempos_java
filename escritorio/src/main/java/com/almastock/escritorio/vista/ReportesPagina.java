@@ -44,6 +44,11 @@ class ReportesPagina implements Pagina {
 
     ReportesPagina(Contexto contexto) {
         this.contexto = contexto;
+        for (DatePicker selector : List.of(desde, hasta)) {
+            selector.setConverter(new javafx.util.converter.LocalDateStringConverter(
+                    java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"), null));
+            selector.setPromptText("dd/mm/aaaa");
+        }
         Button consultar = primario("Consultar");
         consultar.setOnAction(e -> recargar());
         Button exportar = new Button("Exportar CSV");

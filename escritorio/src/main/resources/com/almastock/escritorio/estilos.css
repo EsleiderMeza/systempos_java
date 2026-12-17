@@ -176,3 +176,6 @@
 .dialog-pane .header-panel .label { -fx-font-size: 14px; -fx-font-weight: bold; }
 .dialog-pane > .content { -fx-padding: 10 20 10 20; }
 .desplazable, .desplazable > .viewport { -fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0; }
+.icono-menu { -fx-fill: #9ca3af; }
+.item-menu:hover .icono-menu { -fx-fill: #6b7280; }
+.item-menu:selected .icono-menu { -fx-fill: -acento; }

@@ -20,6 +20,7 @@ final class Contexto {
 
     static final Locale ES_CO = Locale.forLanguageTag("es-CO");
     static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", ES_CO);
+    static final DateTimeFormatter FECHA_CORTA = DateTimeFormatter.ofPattern("dd MMM, HH:mm", ES_CO);
     private static final NumberFormat MONEDA = NumberFormat.getCurrencyInstance(ES_CO);
     static {
         MONEDA.setMaximumFractionDigits(0);
