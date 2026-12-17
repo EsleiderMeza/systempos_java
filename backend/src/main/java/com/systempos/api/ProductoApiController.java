@@ -1,6 +1,6 @@
 package com.systempos.api;
 
-import com.systempos.exception.DatoInvalidoException;
+import com.systempos.dto.ProductoRequest;
 import com.systempos.exception.RecursoNoEncontradoException;
 import com.systempos.model.Producto;
 import com.systempos.service.ProductoService;
@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 /**
@@ -45,29 +46,28 @@ public class ProductoApiController {
     }
 
     @PostMapping
-    public ResponseEntity<Producto> crear(@RequestBody Producto producto) {
-        producto.setId(null);
-        if (productoService.existeCodigo(producto.getCodigo())) {
-            throw new DatoInvalidoException("Ya existe un producto con el código " + producto.getCodigo());
-        }
-        return ResponseEntity.status(HttpStatus.CREATED).body(productoService.guardar(producto));
+    public ResponseEntity<Producto> crear(@RequestBody ProductoRequest datos, Principal principal) {
+        Producto creado = productoService.guardarDesdeFormulario(datos.aProducto(null), datos.proveedorId(),
+                datos.stockInicial(), principal == null ? null : principal.getName());
+        return ResponseEntity.status(HttpStatus.CREATED).body(creado);
     }
 
+    /** Actualiza los datos del catálogo; el stock solo cambia mediante movimientos. */
     @PutMapping("/{id}")
-    public Producto actualizar(@PathVariable Long id, @RequestBody Producto cambios) {
-        Producto existente = obtener(id);
-        cambios.setId(existente.getId());
-        cambios.setStock(existente.getStock()); // el stock solo cambia mediante movimientos
-        cambios.setCreadoEn(existente.getCreadoEn());
-        cambios.setCreatedAt(existente.getCreatedAt());
-        return productoService.guardar(cambios);
+    public Producto actualizar(@PathVariable Long id, @RequestBody ProductoRequest datos) {
+        obtener(id);
+        return productoService.guardarDesdeFormulario(datos.aProducto(id), datos.proveedorId(), null, null);
+    }
+
+    /** Activa o desactiva un producto (desactivar conserva su historial). */
+    @PutMapping("/{id}/estado")
+    public Producto cambiarEstado(@PathVariable Long id, @RequestParam boolean activo) {
+        return productoService.cambiarEstado(id, activo);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> desactivar(@PathVariable Long id) {
-        Producto producto = obtener(id);
-        producto.setActivo(0);
-        productoService.guardar(producto);
+        productoService.cambiarEstado(id, false);
         return ResponseEntity.noContent().build();
     }
 }

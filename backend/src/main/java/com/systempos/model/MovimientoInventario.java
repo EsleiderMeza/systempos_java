@@ -1,5 +1,6 @@
 package com.systempos.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -61,5 +62,11 @@ public class MovimientoInventario {
         if (fecha == null) {
             fecha = LocalDateTime.now();
         }
+    }
+
+    /** Nombre legible del motivo, para que las apps no tengan que traducir el código. */
+    @JsonProperty("motivoEtiqueta")
+    public String getMotivoEtiqueta() {
+        return categoria == null ? null : categoria.getEtiqueta();
     }
 }

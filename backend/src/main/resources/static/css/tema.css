@@ -268,3 +268,9 @@ button.peligro:hover { background: var(--rojo-suave) !important; }
 
 .filtro-fechas { justify-content: flex-start; align-items: end; }
 .filtro-fechas .campo { width: 170px; }
+
+/* Enlaces dentro de tablas: se ven como texto normal y solo se marcan al pasar el mouse */
+td a:not(.button) { color: inherit; font-weight: 600; text-decoration: none; }
+td a:not(.button):hover, td a:not(.button):focus-visible { color: var(--acento); text-decoration: underline; }
+.barra a:not(.button), .volver { text-decoration: none; font-weight: 600; }
+.barra a:not(.button):hover { text-decoration: underline; }

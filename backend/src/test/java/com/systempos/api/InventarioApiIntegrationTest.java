@@ -123,7 +123,11 @@ class InventarioApiIntegrationTest {
 
         mvc.perform(get("/api/v1/inventario/movimientos/producto/" + productoId))
                 .andExpect(jsonPath("$[0].categoria").value("VENCIMIENTO"))
-                .andExpect(jsonPath("$[0].referencia").value("ACTA-5"));
+                .andExpect(jsonPath("$[0].referencia").value("ACTA-5"))
+                .andExpect(jsonPath("$[0].motivoEtiqueta").value("Vencimiento"));
+        mvc.perform(get("/api/v1/reportes/exportar"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("ACTA-5")));
         mvc.perform(get("/api/v1/reportes/resumen"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unidadesSalida").value(2))
@@ -139,5 +143,50 @@ class InventarioApiIntegrationTest {
         mvc.perform(get("/api/v1/reportes/resumen").param("desde", "ayer"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensaje").value("El parámetro 'desde' no tiene un valor válido"));
+    }
+
+    @Test
+    @WithMockUser(username = "bodega")
+    void crearProductoConStockInicialYEditarSinCambiarStock() throws Exception {
+        String nuevo = """
+                {"codigo": "SAL-1", "nombre": "Sal 1 kg", "precioCompra": 1500, "precioVenta": 2000,
+                 "stockMinimo": 3, "stockInicial": 12}
+                """;
+        String respuesta = mvc.perform(post("/api/v1/productos").contentType(MediaType.APPLICATION_JSON).content(nuevo))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.stock").value(12))
+                .andReturn().getResponse().getContentAsString();
+        long id = Long.parseLong(respuesta.replaceAll(".*?\"id\":(\\d+).*", "$1"));
+
+        mvc.perform(get("/api/v1/inventario/movimientos/producto/" + id))
+                .andExpect(jsonPath("$[0].categoria").value("COMPRA"))
+                .andExpect(jsonPath("$[0].usuario").value("bodega"));
+
+        String cambios = """
+                {"codigo": "SAL-1", "nombre": "Sal refinada 1 kg", "precioCompra": 1500, "precioVenta": 2100,
+                 "stockMinimo": 3, "stock": 999}
+                """;
+        mvc.perform(put("/api/v1/productos/" + id).contentType(MediaType.APPLICATION_JSON).content(cambios))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("Sal refinada 1 kg"))
+                .andExpect(jsonPath("$.stock").value(12));
+
+        mvc.perform(post("/api/v1/productos").contentType(MediaType.APPLICATION_JSON).content(nuevo))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void proveedoresCrudPorApi() throws Exception {
+        String proveedor = """
+                {"nombre": "Lácteos Sur", "documento": "900111", "telefono": "3001234567", "direccion": "Calle 1"}
+                """;
+        String respuesta = mvc.perform(post("/api/v1/proveedores").contentType(MediaType.APPLICATION_JSON).content(proveedor))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long id = Long.parseLong(respuesta.replaceAll(".*?\"id\":(\\d+).*", "$1"));
+
+        mvc.perform(get("/api/v1/proveedores")).andExpect(jsonPath("$[?(@.nombre == 'Lácteos Sur')]").exists());
+        mvc.perform(delete("/api/v1/proveedores/" + id)).andExpect(status().isNoContent());
     }
 }
