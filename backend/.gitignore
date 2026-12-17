@@ -58,3 +58,4 @@ logs/
 Dockerfile
 docker-compose.*
 EOF
+datos-local/

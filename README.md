@@ -38,14 +38,14 @@ Usuario de demostración: **demo / demo123** (lo crea el perfil `demo`, junto co
 
 Para detenerlo: `docker compose down`.
 
-### Sin Docker
+### Sin Docker (solo Java 17)
 
-Con Java 17 y un MySQL local, ajusta `backend/src/main/resources/application.properties` y ejecuta:
+Usa una base de datos H2 integrada que se guarda en `backend/datos-local/`. No necesita MySQL.
 
-```
-cd backend
-./mvnw spring-boot:run
-```
+* Windows: doble clic en `backend\iniciar-local.cmd`
+* Linux/macOS: `backend/iniciar-local.sh`
+
+Abre http://localhost:8081 con **demo / demo123**.
 
 ## 🖥️ Aplicación de escritorio
 
