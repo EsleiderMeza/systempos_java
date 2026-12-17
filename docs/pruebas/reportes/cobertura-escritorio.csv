@@ -1,0 +1,46 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+AlmaStock Escritorio,com.almastock.escritorio.api,ClienteApi.new TypeReference() {...},6,0,0,0,1,0,1,0,1,0
+AlmaStock Escritorio,com.almastock.escritorio.api,ClienteApi.new TypeReference() {...},0,6,0,0,0,1,0,1,0,1
+AlmaStock Escritorio,com.almastock.escritorio.api,ClienteApi.new TypeReference() {...},0,6,0,0,0,1,0,1,0,1
+AlmaStock Escritorio,com.almastock.escritorio.api,ClienteApi.new TypeReference() {...},0,6,0,0,0,1,0,1,0,1
+AlmaStock Escritorio,com.almastock.escritorio.api,ClienteApi.new TypeReference() {...},0,6,0,0,0,1,0,1,0,1
+AlmaStock Escritorio,com.almastock.escritorio.api,ClienteApi.new TypeReference() {...},6,0,0,0,1,0,1,0,1,0
+AlmaStock Escritorio,com.almastock.escritorio.api,ClienteApi.new TypeReference() {...},6,0,0,0,1,0,1,0,1,0
+AlmaStock Escritorio,com.almastock.escritorio.api,ClienteApi.new TypeReference() {...},6,0,0,0,1,0,1,0,1,0
+AlmaStock Escritorio,com.almastock.escritorio.api,ClienteApi.new TypeReference() {...},6,0,0,0,1,0,1,0,1,0
+AlmaStock Escritorio,com.almastock.escritorio.api,ClienteApi.new TypeReference() {...},6,0,0,0,1,0,1,0,1,0
+AlmaStock Escritorio,com.almastock.escritorio.api,ClienteApi,172,314,10,18,25,53,16,22,8,16
+AlmaStock Escritorio,com.almastock.escritorio.api,Transporte.Respuesta,0,21,1,3,0,2,1,3,0,2
+AlmaStock Escritorio,com.almastock.escritorio.api,ApiException,0,10,0,0,0,4,0,2,0,2
+AlmaStock Escritorio,com.almastock.escritorio.api,ClienteApi.new TypeReference() {...},6,0,0,0,1,0,1,0,1,0
+AlmaStock Escritorio,com.almastock.escritorio.api,ClienteApi.new TypeReference() {...},0,6,0,0,0,1,0,1,0,1
+AlmaStock Escritorio,com.almastock.escritorio.api,ClienteApi.new TypeReference() {...},0,6,0,0,0,1,0,1,0,1
+AlmaStock Escritorio,com.almastock.escritorio.api,TransporteHttp,58,0,4,0,15,0,5,0,3,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,AlertasPagina,275,0,10,0,41,0,13,0,8,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,ProductoDialogo,499,0,40,0,89,0,29,0,9,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,ProveedoresPagina,701,0,28,0,116,0,36,0,22,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,ReportesPagina,668,0,19,0,105,0,23,0,13,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,Iconos,17,0,0,0,5,0,1,0,1,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,Componentes.new TableCell() {...},30,0,4,0,5,0,4,0,2,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,PrincipalVista,418,0,0,0,71,0,10,0,10,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,Tareas,115,0,2,0,27,0,10,0,9,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,InventarioPagina,549,0,28,0,86,0,43,0,29,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,MovimientosPagina,662,0,20,0,112,0,31,0,21,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,Componentes,701,0,27,0,117,0,41,0,26,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,InventarioPagina.new TableRow() {...},28,0,6,0,5,0,5,0,2,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,Contexto,79,0,4,0,21,0,11,0,9,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,LoginVista,309,0,4,0,61,0,10,0,8,0
+AlmaStock Escritorio,com.almastock.escritorio.vista,InicioPagina,365,0,6,0,55,0,12,0,9,0
+AlmaStock Escritorio,com.almastock.escritorio.modelo,Producto,50,87,4,16,14,14,18,18,14,12
+AlmaStock Escritorio,com.almastock.escritorio.modelo,TipoMovimiento,0,21,0,0,0,2,0,1,0,1
+AlmaStock Escritorio,com.almastock.escritorio.modelo,ReporteInventario.LineaProducto,15,0,0,0,1,0,1,0,1,0
+AlmaStock Escritorio,com.almastock.escritorio.modelo,Movimiento,13,57,5,3,1,3,5,2,1,2
+AlmaStock Escritorio,com.almastock.escritorio.modelo,Motivo,0,15,0,0,0,2,0,2,0,2
+AlmaStock Escritorio,com.almastock.escritorio.modelo,ReporteInventario.LineaMotivo,0,15,0,0,0,1,0,1,0,1
+AlmaStock Escritorio,com.almastock.escritorio.modelo,Proveedor,34,14,0,0,10,4,10,4,10,4
+AlmaStock Escritorio,com.almastock.escritorio.modelo,DatosProducto,0,27,0,0,0,1,0,1,0,1
+AlmaStock Escritorio,com.almastock.escritorio.modelo,ReporteInventario.LineaProveedor,0,12,0,0,0,1,0,1,0,1
+AlmaStock Escritorio,com.almastock.escritorio.modelo,ReporteInventario,0,30,0,0,0,1,0,1,0,1
+AlmaStock Escritorio,com.almastock.escritorio.modelo,ResumenInventario,0,18,0,0,0,1,0,1,0,1
+AlmaStock Escritorio,com.almastock.escritorio,Lanzador,3,0,0,0,2,0,1,0,1,0
+AlmaStock Escritorio,com.almastock.escritorio,AlmaStockApp,75,0,0,0,19,0,6,0,6,0

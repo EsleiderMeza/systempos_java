@@ -71,25 +71,29 @@ fun AppAlmaStock(vm: InventarioViewModel = viewModel()) {
                     BackHandler { vm.seleccionar(null) }
                     PantallaProducto(estado, vm)
                 }
-                else -> {
-                    if (estado.seccion in listOf(Seccion.PROVEEDORES, Seccion.REPORTES)) {
-                        BackHandler { vm.irA(Seccion.MAS) }
-                    }
-                    when (estado.seccion) {
-                        Seccion.INICIO -> PantallaInicio(estado, vm)
-                        Seccion.INVENTARIO -> PantallaInventario(estado, vm)
-                        Seccion.MOVIMIENTOS -> PantallaMovimientos(estado, vm)
-                        Seccion.ALERTAS -> PantallaAlertas(estado, vm)
-                        Seccion.MAS -> PantallaMas(estado, vm)
-                        Seccion.PROVEEDORES -> PantallaProveedores(estado, vm)
-                        Seccion.REPORTES -> PantallaReportes(estado, vm)
-                    }
-                }
+                else -> PantallaSeccion(estado, vm)
             }
             if (estado.cargando) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter), color = Colores.Acento)
             }
         }
+    }
+}
+
+/** Pantalla de la sección elegida en la barra inferior (o en "Más"). */
+@Composable
+private fun PantallaSeccion(estado: EstadoUi, vm: InventarioViewModel) {
+    if (estado.seccion in listOf(Seccion.PROVEEDORES, Seccion.REPORTES)) {
+        BackHandler { vm.irA(Seccion.MAS) }
+    }
+    when (estado.seccion) {
+        Seccion.INICIO -> PantallaInicio(estado, vm)
+        Seccion.INVENTARIO -> PantallaInventario(estado, vm)
+        Seccion.MOVIMIENTOS -> PantallaMovimientos(estado, vm)
+        Seccion.ALERTAS -> PantallaAlertas(estado, vm)
+        Seccion.MAS -> PantallaMas(estado, vm)
+        Seccion.PROVEEDORES -> PantallaProveedores(estado, vm)
+        Seccion.REPORTES -> PantallaReportes(estado, vm)
     }
 }
 

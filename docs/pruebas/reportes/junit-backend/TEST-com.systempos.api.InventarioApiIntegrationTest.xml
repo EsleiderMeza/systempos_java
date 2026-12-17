@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.systempos.api.InventarioApiIntegrationTest" time="0.566" tests="11" errors="0" skipped="0" failures="0">
+  <testcase name="listaYBuscaProductos" classname="com.systempos.api.InventarioApiIntegrationTest" time="0.106"/>
+  <testcase name="registraSalidaYConsultaKardex" classname="com.systempos.api.InventarioApiIntegrationTest" time="0.179"/>
+  <testcase name="catalogoDeMotivosYFechaInvalida" classname="com.systempos.api.InventarioApiIntegrationTest" time="0.04"/>
+  <testcase name="salidaSinStockSuficienteResponde422" classname="com.systempos.api.InventarioApiIntegrationTest" time="0.017"/>
+  <testcase name="productoInexistenteResponde404" classname="com.systempos.api.InventarioApiIntegrationTest" time="0.015"/>
+  <testcase name="peticionIncompletaResponde400" classname="com.systempos.api.InventarioApiIntegrationTest" time="0.024"/>
+  <testcase name="soloAdminPuedeDesactivarProductos" classname="com.systempos.api.InventarioApiIntegrationTest" time="0.011"/>
+  <testcase name="proveedoresCrudPorApi" classname="com.systempos.api.InventarioApiIntegrationTest" time="0.044"/>
+  <testcase name="sinCredencialesResponde401" classname="com.systempos.api.InventarioApiIntegrationTest" time="0.01"/>
+  <testcase name="crearProductoConStockInicialYEditarSinCambiarStock" classname="com.systempos.api.InventarioApiIntegrationTest" time="0.047"/>
+  <testcase name="salidaConMotivoYReferenciaQuedaEnElReporte" classname="com.systempos.api.InventarioApiIntegrationTest" time="0.048"/>
+</testsuite>

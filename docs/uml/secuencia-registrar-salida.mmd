@@ -1,0 +1,33 @@
+sequenceDiagram
+    actor U as Operador
+    participant C as App (web, escritorio o móvil)
+    participant A as InventarioApiController
+    participant S as InventarioService
+    participant P as ProductoRepository
+    participant M as MovimientoInventarioRepository
+
+    U->>C: Producto, SALIDA, motivo "Vencimiento", cantidad 3, ref. ACTA-07
+    C->>A: POST /api/v1/inventario/movimientos
+    A->>S: registrarMovimiento(request, usuario)
+    S->>S: resolverCategoria(SALIDA, VENCIMIENTO)
+    alt el motivo no corresponde al tipo
+        S-->>A: DatoInvalidoException
+        A-->>C: 422 "El motivo no corresponde…"
+    end
+    S->>P: findById(productoId)
+    P-->>S: Producto (stock 10)
+    alt producto desactivado
+        S-->>A: DatoInvalidoException
+        A-->>C: 422 "El producto está inactivo"
+    end
+    S->>S: calcularStockResultante(10, SALIDA, 3)
+    alt cantidad mayor al stock
+        S-->>A: StockInsuficienteException
+        A-->>C: 422 "Stock insuficiente"
+    else stock suficiente
+        S->>P: save(producto, stock 7)
+        S->>M: save(movimiento 10 → 7, VENCIMIENTO, ACTA-07)
+        S-->>A: Producto actualizado
+        A-->>C: 201 Created {stock: 7}
+        C-->>U: "Movimiento registrado. Stock actual: 7"
+    end

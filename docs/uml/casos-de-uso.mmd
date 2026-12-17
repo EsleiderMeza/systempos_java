@@ -1,0 +1,25 @@
+flowchart LR
+    Op(["👤 Operador de bodega"])
+    Ad(["👤 Administrador"])
+    Ad -. hereda de .-> Op
+
+    subgraph S["AlmaStock (web, escritorio y móvil)"]
+        UC1([Iniciar sesión])
+        UC2([Consultar inventario e indicadores])
+        UC3([Registrar entrada: compra, devolución de cliente])
+        UC4([Registrar salida con motivo: venta, daño, vencimiento, uso interno, pérdida])
+        UC5([Registrar ajuste: conteo físico, corrección])
+        UC6([Consultar kardex de un producto])
+        UC7([Ver alertas de stock bajo y agotados])
+        UC8([Crear o editar producto])
+        UC10([Gestionar proveedores])
+        UC11([Generar reportes y exportar CSV])
+        UC9([Desactivar o activar producto])
+        UC12([Gestionar usuarios - solo web])
+        UCV([Validar stock suficiente])
+    end
+
+    Op --- UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC8 & UC10 & UC11
+    Ad --- UC9 & UC12
+    UC4 -. include .-> UCV
+    UC8 -. "extend: stock inicial" .-> UC3

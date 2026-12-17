@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.systempos.api.ApiSeguridadServidorTest" time="1.961" tests="4" errors="0" skipped="0" failures="0">
+  <testcase name="apiConCredencialesInvalidasResponde401" classname="com.systempos.api.ApiSeguridadServidorTest" time="0.282">
+    </testcase>
+  <testcase name="loginConClaveIncorrectaResponde401" classname="com.systempos.api.ApiSeguridadServidorTest" time="0.259"/>
+  <testcase name="loginSinDatosResponde400" classname="com.systempos.api.ApiSeguridadServidorTest" time="0.014"/>
+  <testcase name="apiSinCredencialesResponde401" classname="com.systempos.api.ApiSeguridadServidorTest" time="0.015"/>
+</testsuite>

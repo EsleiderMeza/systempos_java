@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Agotado : se crea con stock 0
+    [*] --> OK : se crea con stock inicial
+    OK --> StockBajo : salida deja stock ≤ mínimo
+    StockBajo --> Agotado : salida deja stock = 0
+    Agotado --> StockBajo : entrada (stock ≤ mínimo)
+    StockBajo --> OK : entrada (stock > mínimo)
+    Agotado --> OK : entrada (stock > mínimo)
+    OK --> Inactivo : se desactiva
+    StockBajo --> Inactivo : se desactiva
+    Agotado --> Inactivo : se desactiva
+    Inactivo --> OK : se activa (conserva su kardex)

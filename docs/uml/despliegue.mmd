@@ -1,0 +1,20 @@
+flowchart LR
+    subgraph Servidor["Servidor · Docker Compose"]
+        B["almastock-backend<br/>Java 17 · puerto 8081"]
+        DB[("almastock-mysql<br/>MySQL 8 · puerto 3307")]
+        B -- JDBC --> DB
+    end
+    subgraph PC["PC del usuario"]
+        NAV["Navegador web"]
+        DJ["AlmaStock-escritorio.jar"]
+    end
+    subgraph Cel["Celular Android 7+"]
+        APK["AlmaStock.apk"]
+    end
+    subgraph CI["GitLab CI/CD"]
+        PIPE[".gitlab-ci.yml<br/>pruebas · JaCoCo · build"]
+    end
+    NAV -- "HTTP :8081" --> B
+    DJ -- "REST /api/v1" --> B
+    APK -- "REST /api/v1 por Wi-Fi" --> B
+    PIPE -. construye y prueba .-> B

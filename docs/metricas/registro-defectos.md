@@ -13,5 +13,6 @@ Base para la métrica de proceso "defectos detectados por fase" (ISO 29119 / ISO
 | D-07 | 2026-12-17 | Análisis del código base | Web / Configuración | Opciones de seguridad, respaldo y restauración visibles pero sin funcionalidad | Media | Se retiraron del menú; se agregó el módulo Usuarios con control por rol | `PaginasWebTest` |
 | D-08 | 2026-12-17 | Análisis del código base | Web | Eliminación de registros con enlaces GET (se podía borrar abriendo un enlace) | Media | Acciones con POST y protección CSRF; productos se desactivan | `PaginasWebTest` |
 | D-09 | 2026-12-17 | Pruebas de integración | API | Un parámetro de fecha faltante o mal escrito respondía 500 en vez de 400 | Baja | Manejo de parámetros inválidos en `ApiExceptionHandler` | `InventarioApiIntegrationTest` |
+| D-10 | 2026-12-17 | Revisión de código limpio | API / Login | `/api/login` dejaba entrar a usuarios inactivos y ocultaba cualquier error con un `catch (Exception)` | Media | Se valida el estado del usuario, datos faltantes responden 400 y se quitó el `catch` genérico | `ApiSeguridadServidorTest` |
 
 Agregue una fila por cada defecto nuevo, indicando la fase: análisis, desarrollo, pruebas unitarias, pruebas de integración, pruebas de sistema o aceptación.

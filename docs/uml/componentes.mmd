@@ -1,0 +1,23 @@
+flowchart TB
+    subgraph Clientes
+        WEB["Navegador web<br/>Thymeleaf + CSS"]
+        ESC["App de escritorio<br/>JavaFX 21 (.jar)"]
+        MOV["App móvil<br/>Kotlin + Jetpack Compose (.apk)"]
+    end
+    subgraph Backend["Backend Spring Boot 3.2 · Java 17"]
+        SEC["Spring Security<br/>formulario web + HTTP Basic"]
+        CW["Controladores web<br/>/inventario /productos /proveedores /reportes /usuarios"]
+        API["API REST v1<br/>/api/v1/..."]
+        SRV["Servicios<br/>Inventario · Producto · Proveedor · Reporte · Usuario"]
+        REP["Repositorios Spring Data JPA"]
+    end
+    DB[("MySQL 8<br/>H2 en pruebas y modo local")]
+
+    WEB -- "HTTP con sesión" --> SEC
+    ESC -- "HTTP Basic + JSON" --> SEC
+    MOV -- "HTTP Basic + JSON" --> SEC
+    SEC --> CW & API
+    CW --> SRV
+    API --> SRV
+    SRV --> REP
+    REP -- JDBC --> DB

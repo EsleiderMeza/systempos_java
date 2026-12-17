@@ -5,11 +5,14 @@ App Android hecha con Kotlin y Jetpack Compose que consume la API REST del backe
 ## Funciones
 
 - Inicio de sesión con los usuarios del sistema
-- Indicadores del inventario (productos, stock bajo, agotados, valor)
-- Lista de productos con búsqueda y estado (OK, stock bajo, agotado)
-- Pestaña de alertas de stock
-- Detalle del producto con registro de entradas, salidas y ajustes
-- Kardex del producto
+Barra inferior con Inicio, Inventario, Movimientos, Alertas y Más (Proveedores y Reportes):
+
+- **Inicio:** indicadores, últimos movimientos y productos por reponer
+- **Inventario:** búsqueda, crear y editar productos, desactivar, detalle y kardex
+- **Movimientos:** entradas, salidas y ajustes con motivo y referencia
+- **Alertas:** stock bajo o agotado
+- **Proveedores:** agregar, editar y eliminar
+- **Reportes:** últimos 7, 30 o 90 días, por motivo y por producto, y compartir el CSV
 
 ## Instalar el .apk
 

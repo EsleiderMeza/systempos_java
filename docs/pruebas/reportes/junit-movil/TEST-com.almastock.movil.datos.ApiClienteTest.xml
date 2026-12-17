@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.almastock.movil.datos.ApiClienteTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-17T01:48:21.698Z" hostname="vm" time="0.714">
+  <properties/>
+  <testcase name="iniciarSesionEnviaBasicAuth" classname="com.almastock.movil.datos.ApiClienteTest" time="0.507"/>
+  <testcase name="listarProductosIgnoraCamposDesconocidos" classname="com.almastock.movil.datos.ApiClienteTest" time="0.015"/>
+  <testcase name="registrarMovimientoMuestraErrorDeNegocio" classname="com.almastock.movil.datos.ApiClienteTest" time="0.015"/>
+  <testcase name="leeMotivosMovimientosYReporte" classname="com.almastock.movil.datos.ApiClienteTest" time="0.1"/>
+  <testcase name="crearYEditarProductoUsanPostYPut" classname="com.almastock.movil.datos.ApiClienteTest" time="0.058"/>
+  <testcase name="productoInactivoYConProveedor" classname="com.almastock.movil.datos.ApiClienteTest" time="0.002"/>
+  <testcase name="desactivarProductoEnviaPutConParametro" classname="com.almastock.movil.datos.ApiClienteTest" time="0.009"/>
+  <testcase name="estadosDeStock" classname="com.almastock.movil.datos.ApiClienteTest" time="0.001"/>
+  <testcase name="credencialesIncorrectas" classname="com.almastock.movil.datos.ApiClienteTest" time="0.005"/>
+  </testsuite>

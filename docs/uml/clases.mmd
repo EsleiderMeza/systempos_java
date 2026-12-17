@@ -1,0 +1,85 @@
+classDiagram
+    direction LR
+    class Proveedor {
+        -Long id
+        -String nombre
+        -String documento
+        -String telefono
+        -String direccion
+        -String email
+    }
+    class Producto {
+        -Long id
+        -String codigo «único»
+        -String nombre
+        -BigDecimal precioCompra
+        -BigDecimal precioVenta
+        -Integer stock
+        -Integer stockMinimo
+        -Integer activo
+    }
+    class MovimientoInventario {
+        -Long id
+        -TipoMovimiento tipo
+        -MotivoMovimiento categoria
+        -Integer cantidad
+        -Integer stockAnterior
+        -Integer stockResultante
+        -String motivo
+        -String referencia
+        -String usuario
+        -LocalDateTime fecha
+        +getMotivoEtiqueta() String
+    }
+    class TipoMovimiento {
+        <<enumeration>>
+        ENTRADA
+        SALIDA
+        AJUSTE
+    }
+    class MotivoMovimiento {
+        <<enumeration>>
+        COMPRA
+        DEVOLUCION_CLIENTE
+        VENTA
+        DANO
+        VENCIMIENTO
+        DEVOLUCION_PROVEEDOR
+        USO_INTERNO
+        PERDIDA
+        CONTEO_FISICO
+        CORRECCION
+        +delTipo(tipo) List
+        +porDefecto(tipo) MotivoMovimiento
+    }
+    class Usuario {
+        -Long id
+        -String usuario «único»
+        -String clave «BCrypt»
+        -String rol «admin | operador»
+        -Integer estado
+    }
+    class InventarioService {
+        +registrarMovimiento(req, usuario) Producto
+        +obtenerKardex(productoId) List
+        +obtenerResumen() ResumenInventarioDTO
+        ~calcularStockResultante(p, tipo, cant) int
+    }
+    class ProductoService {
+        +guardarDesdeFormulario(datos, proveedorId, stockInicial, usuario) Producto
+        +cambiarEstado(id, activo) Producto
+    }
+    class ReporteService {
+        +generar(desde, hasta) ReporteInventarioDTO
+        +exportarCsv(desde, hasta) String
+    }
+
+    Proveedor "0..1" --> "*" Producto : abastece
+    Producto "1" --> "*" MovimientoInventario : kardex
+    MovimientoInventario --> TipoMovimiento
+    MovimientoInventario --> MotivoMovimiento
+    MotivoMovimiento --> TipoMovimiento : pertenece a
+    ProductoService ..> InventarioService : stock inicial como ENTRADA
+    InventarioService ..> MovimientoInventario : crea
+    InventarioService ..> Producto : actualiza stock
+    ReporteService ..> MovimientoInventario : agrupa por motivo

@@ -5,11 +5,14 @@ Cliente de escritorio que consume la API REST del backend (`/api/v1`).
 ## Funciones
 
 - Inicio de sesión con los usuarios del sistema (HTTP Basic)
-- Indicadores: total de productos, stock bajo, agotados y valor del inventario
-- Inventario con búsqueda por nombre o código, y resaltado de alertas
-- Registro de entradas, salidas y ajustes
-- Kardex por producto
-- Creación de productos
+Los mismos módulos de la web, excepto Usuarios (solo web):
+
+- **Inicio:** indicadores, últimos movimientos y productos que necesitan reposición
+- **Inventario:** búsqueda, crear y editar productos (con proveedor y stock inicial), desactivar y kardex
+- **Movimientos:** entradas, salidas y ajustes con motivo, cantidad, referencia y detalle
+- **Alertas:** stock bajo o agotado, con registro rápido de entrada
+- **Proveedores:** agregar, editar y eliminar (si no tiene productos)
+- **Reportes:** por rango de fechas, movimientos por motivo, productos con más movimiento, valor por proveedor y exportación CSV
 
 ## Ejecutar el ejecutable
 
@@ -32,6 +35,6 @@ En Windows también se puede abrir con doble clic sobre el `.jar`. En la pantall
 
 ```
 api/      ClienteApi, transporte HTTP y errores
-modelo/   Producto, Movimiento, ResumenInventario
-vista/    Login, ventana principal y diálogos
+modelo/   Producto, Movimiento, Proveedor, Motivo, ReporteInventario y resumen
+vista/    Login, ventana principal, una clase por página (InicioPagina, InventarioPagina, ...) y diálogos
 ```

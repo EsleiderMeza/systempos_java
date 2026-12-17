@@ -31,8 +31,8 @@ backend/        Sitio web y API REST (Spring Boot)
 escritorio/     Aplicación de escritorio (JavaFX)
 movil/          Aplicación Android (Kotlin)
 database/       Script SQL inicial
-docs/           Diagramas UML, evidencias de pruebas y reportes métricos
-entregables/    Ejecutables listos: .jar/.exe de escritorio y .apk
+docs/           UML, evidencias de pruebas, métricas e informe de código limpio
+entregables/    Ejecutables listos: .jar de escritorio y .apk de Android
 docker-compose.yml
 ```
 
@@ -107,4 +107,4 @@ cd backend
 ./mvnw test
 ```
 
-Las pruebas usan una base H2 en memoria, no necesitan MySQL. Las evidencias y reportes quedan en [`docs/`](docs).
+Las pruebas usan una base H2 en memoria, no necesitan MySQL. Las evidencias y reportes quedan en [`docs/`](docs/README.md).
